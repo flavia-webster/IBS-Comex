@@ -32,6 +32,7 @@ const main = (
   status: { status: "em andamento", type: "custom" },
   custom_fields: [
     { name: "Fase atual", value: phase },
+    { name: "Empresa", value: folder.name.split("|").slice(1).join("|").trim() },
     { name: "Situação financeira", value: finance },
     { name: "Responsável principal", value: people[owner]?.name || owner },
     ...(proformaDays === undefined

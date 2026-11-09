@@ -35,6 +35,12 @@ describe("leitura IBS", () => {
         folder: { id: "other" },
         list: { id: "l3", name: "Outras" },
       },
+      {
+        id: "b",
+        name: "Revisar documento",
+        folder: { id: "2" },
+        list: { id: "l4", name: "Atividades" },
+      },
     ],
   };
   it("isola as Obras e não mistura tarefas de outros clientes", () => {
@@ -66,5 +72,35 @@ describe("leitura IBS", () => {
     });
     const dashboard = buildDashboard(works, "clickup", new Date("2026-11-10T02:00:00Z"));
     expect(dashboard.summary.overdueActivities).toBe(0);
+  });
+  it("reconhece pastas e status da estrutura real sem ocultar tarefas de apoio", () => {
+    const works = normalize({
+      folders: [{ id: "real", name: "OBRA | 20260296 - AGROILECOM / EQUADOR" }],
+      tasks: [
+        {
+          id: "apoio",
+          name: "COMPARATIVOS E COTAÇÕES INICIAIS 09/11",
+          folder: { id: "real" },
+          list: { id: "list", name: "Acompanhamento da Obra" },
+          status: { status: "entrada", type: "open" },
+        },
+        {
+          id: "principal",
+          name: "20260296 - AGROILECOM / EQUADOR",
+          folder: { id: "real" },
+          list: { id: "list", name: "Acompanhamento da Obra" },
+          status: { status: "em cotação", type: "custom" },
+          assignees: [{ id: 1, username: "Karen" }],
+          custom_fields: [{ name: "Empresa", value: "AGROILECOM" }],
+        },
+      ],
+    });
+    expect(works).toHaveLength(1);
+    expect(works[0]).toMatchObject({
+      number: "20260296",
+      client: "AGROILECOM",
+      phase: "Em cotação",
+    });
+    expect(works[0]?.activities.map((task) => task.id)).toEqual(["apoio"]);
   });
 });

@@ -52,4 +52,7 @@ export function rootFolderId(
 }
 
 export const isWorkFolder = (folder: ClickUpFolder): boolean =>
-  !parentFolderId(folder.parent_folder) && /^Obra\s*#?[\w-]+\s*[|–-]\s*.+$/i.test(folder.name);
+  !parentFolderId(folder.parent_folder) && /^obra(?:\s|[|–-])/i.test(folder.name);
+
+export const workNumber = (name: string): string | null =>
+  name.match(/^obra\s*(?:\|\s*)?#?(\d{2,})\b/i)?.[1] || null;

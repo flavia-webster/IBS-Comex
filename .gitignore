@@ -3,4 +3,5 @@ dist/
 *.tsbuildinfo
 .env
 .env.*.local
+ACESSO_LOCAL.txt
 .DS_Store

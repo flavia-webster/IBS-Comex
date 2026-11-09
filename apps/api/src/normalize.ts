@@ -1,5 +1,12 @@
 import type { Activity, ClickUpField, ClickUpTask, SourceData, Work } from "./types.js";
-import { isTaskDone, isWorkFolder, rootFolderId, taskStatus, toIso } from "./taskUtils.js";
+import {
+  isTaskDone,
+  isWorkFolder,
+  rootFolderId,
+  taskStatus,
+  toIso,
+  workNumber,
+} from "./taskUtils.js";
 
 const tidy = (value: string) =>
   value
@@ -7,8 +14,10 @@ const tidy = (value: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
+
 const field = (task: ClickUpTask, names: string[]): ClickUpField | undefined =>
   task.custom_fields?.find((item) => names.some((name) => tidy(item.name) === tidy(name)));
+
 const fieldText = (task: ClickUpTask, names: string[]): string | null => {
   const item = field(task, names);
   const value = item?.value;
@@ -34,19 +43,44 @@ const fieldText = (task: ClickUpTask, names: string[]): string | null => {
     );
   return null;
 };
+
 const fieldDate = (task: ClickUpTask, names: string[]) => toIso(field(task, names)?.value);
 const owners = (task: ClickUpTask) =>
   task.assignees?.map((person) => person.username || person.email || String(person.id)) || [];
+
+const phaseNames: Record<string, string> = {
+  entrada: "Cotação inicial",
+  "em cotacao": "Em cotação",
+  "comparativo enviado": "Comparativo enviado",
+  "proforma enviada": "Proforma enviada",
+  "compra autorizada": "Compra autorizada",
+  "emitindo oc / aguardando": "Emitindo OC e aguardando mercadorias",
+  "preparacao de carga/docs": "Preparação da carga e documentações",
+  "aguardando coleta": "Aguardando coleta",
+  embarcado: "Embarcado",
+  concluida: "Concluída",
+};
+
+function primaryScore(task: ClickUpTask, number: string | null): number {
+  const name = tidy(task.name);
+  let score = 0;
+  if (number && new RegExp(`^(?:obra\\s*)?${number}(?!\\d)`).test(name)) score += 8;
+  else if (/^\d{3,}\b/.test(name)) score += 5;
+  if (fieldText(task, ["Empresa"])) score += 4;
+  if (owners(task).length) score++;
+  if (/comparativ|orcament|cotac|iniciai|document|checklist/.test(name)) score -= 8;
+  return score;
+}
+
 export function normalize(source: SourceData): Work[] {
   const folders = new Map(source.folders.map((folder) => [folder.id, folder]));
   const works = new Map<string, Work>();
   for (const folder of source.folders.filter(isWorkFolder)) {
-    const match = folder.name.match(/^Obra\s*#?([\w-]+)\s*[|–-]\s*(.+)$/i);
     works.set(folder.id, {
       id: folder.id,
-      number: match?.[1] || null,
+      number: workNumber(folder.name),
       name: folder.name,
-      client: match?.[2]?.trim() || null,
+      client: null,
       phase: null,
       primaryOwner: null,
       nextAction: null,
@@ -60,58 +94,74 @@ export function normalize(source: SourceData): Work[] {
       activities: [],
     });
   }
+
+  const grouped = new Map<string, ClickUpTask[]>();
   for (const task of source.tasks) {
     const folderId = rootFolderId(task.folder?.id, folders);
-    const work = folderId ? works.get(folderId) : undefined;
-    if (!work) continue;
-    const isMain =
-      /acompanhamento da obra|registro principal/i.test(task.list?.name || "") &&
-      !task.name.match(/^(atividade|ação|documento)\b/i);
-    if (isMain) {
-      work.phase = fieldText(task, ["Fase atual", "Fase da Obra", "Fase"]) || work.phase;
+    if (!folderId || !works.has(folderId)) continue;
+    const list = grouped.get(folderId) || [];
+    list.push(task);
+    grouped.set(folderId, list);
+  }
+
+  for (const [id, tasks] of grouped) {
+    const work = works.get(id)!;
+    const ranked = tasks
+      .filter((task) => /acompanhamento da obra|registro principal/i.test(task.list?.name || ""))
+      .map((task) => ({ task, score: primaryScore(task, work.number) }))
+      .sort((a, b) => b.score - a.score);
+    const main = ranked[0] && ranked[0].score >= 4 ? ranked[0].task : null;
+    if (main) {
+      work.number ||= main.name.match(/^\s*(\d{3,})\b/)?.[1] || null;
+      work.client = fieldText(main, ["Empresa"]);
+      const rawPhase = taskStatus(main);
+      work.phase =
+        fieldText(main, ["Fase atual", "Fase da Obra", "Fase"]) ||
+        phaseNames[tidy(rawPhase)] ||
+        (rawPhase === "Sem status" ? null : rawPhase);
       work.primaryOwner =
-        fieldText(task, ["Responsável principal", "Responsável da Obra"]) ||
-        owners(task)[0] ||
-        work.primaryOwner;
-      work.nextAction = fieldText(task, ["Próxima ação", "Proxima acao"]) || work.nextAction;
-      work.nextOwner =
-        fieldText(task, ["Dono da ação", "Responsável pela próxima ação"]) || work.nextOwner;
+        fieldText(main, ["Responsável principal", "Responsável da Obra"]) ||
+        owners(main)[0] ||
+        null;
+      work.nextAction = fieldText(main, ["Próxima ação", "Proxima acao"]);
+      work.nextOwner = fieldText(main, ["Dono da ação", "Responsável pela próxima ação"]);
       work.nextDueAt =
-        fieldDate(task, ["Prazo da próxima ação", "Prazo próxima ação"]) || work.nextDueAt;
-      work.proformaSentAt =
-        fieldDate(task, ["Data de envio da proforma", "Proforma enviada em"]) ||
-        work.proformaSentAt;
-      work.proformaResponse =
-        fieldText(task, ["Situação do retorno da proforma", "Retorno da proforma"]) ||
-        work.proformaResponse;
-      work.financialStatus =
-        fieldText(task, ["Situação financeira", "Status financeiro"]) || work.financialStatus;
-      work.paymentDueAt =
-        fieldDate(task, ["Próximo vencimento", "Vencimento do pagamento"]) || work.paymentDueAt;
-      const pending = fieldText(task, ["Documentos pendentes"]);
+        fieldDate(main, ["Data da próxima ação", "Prazo da próxima ação", "Prazo próxima ação"]) ||
+        toIso(main.due_date);
+      work.proformaSentAt = fieldDate(main, ["Data de envio da proforma", "Proforma enviada em"]);
+      work.proformaResponse = fieldText(main, [
+        "Situação do retorno da proforma",
+        "Retorno da proforma",
+      ]);
+      work.financialStatus = fieldText(main, ["Situação financeira", "Status financeiro"]);
+      work.paymentDueAt = fieldDate(main, ["Próximo vencimento", "Vencimento do pagamento"]);
+      const pending = fieldText(main, ["Documentos pendentes"]);
       work.documentsPending = pending
         ? pending
             .split(/[,;\n]/)
-            .map((x) => x.trim())
+            .map((item) => item.trim())
             .filter(Boolean)
-        : work.documentsPending;
-      continue;
+        : [];
     }
-    const activity: Activity = {
-      id: task.id,
-      name: task.name,
-      url: task.url || null,
-      workId: work.id,
-      list: task.list?.name || null,
-      status: taskStatus(task),
-      done: isTaskDone(task),
-      owner: owners(task),
-      dueAt: toIso(task.due_date),
-      updatedAt: toIso(task.date_updated),
-      tags: task.tags?.map((tag) => tag.name) || [],
-    };
-    work.activities.push(activity);
+    for (const task of tasks) {
+      if (task.id === main?.id) continue;
+      const activity: Activity = {
+        id: task.id,
+        name: task.name,
+        url: task.url || null,
+        workId: work.id,
+        list: task.list?.name || null,
+        status: taskStatus(task),
+        done: isTaskDone(task),
+        owner: owners(task),
+        dueAt: toIso(task.due_date),
+        updatedAt: toIso(task.date_updated),
+        tags: task.tags?.map((tag) => tag.name) || [],
+      };
+      work.activities.push(activity);
+    }
   }
+
   for (const work of works.values()) {
     work.activities.sort((a, b) => (a.dueAt || "9999").localeCompare(b.dueAt || "9999"));
     const first = work.activities.find((activity) => !activity.done && activity.dueAt);
@@ -119,5 +169,12 @@ export function normalize(source: SourceData): Work[] {
     if (!work.nextOwner && first) work.nextOwner = first.owner[0] || null;
     if (!work.nextDueAt && first) work.nextDueAt = first.dueAt;
   }
-  return [...works.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  return [...works.values()].sort((a, b) => {
+    const activityRank = (work: Work) => (work.phase || work.activities.length ? 0 : 1);
+    return (
+      activityRank(a) - activityRank(b) ||
+      (a.nextDueAt || "9999").localeCompare(b.nextDueAt || "9999") ||
+      a.name.localeCompare(b.name, "pt-BR")
+    );
+  });
 }

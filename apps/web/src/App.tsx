@@ -8,6 +8,7 @@ type Page = "overview" | "works" | "alerts" | "team";
 const phases = [
   "Cotação inicial",
   "Em cotação",
+  "Comparativo enviado",
   "Proforma enviada",
   "Compra autorizada",
   "Emitindo OC e aguardando mercadorias",
@@ -15,6 +16,7 @@ const phases = [
   "Aguardando coleta",
   "Embarcado",
   "Entregue no destino",
+  "Concluída",
 ];
 const date = (value: string | null) =>
   value

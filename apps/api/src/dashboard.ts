@@ -15,7 +15,7 @@ export function buildDashboard(
   const phaseCounts: Record<string, number> = {};
   for (const work of works) {
     phaseCounts[work.phase || "Sem fase"] = (phaseCounts[work.phase || "Sem fase"] || 0) + 1;
-    if (!work.phase)
+    if (!work.phase && work.activities.length)
       alerts.push({
         id: `phase-${work.id}`,
         level: "medium",

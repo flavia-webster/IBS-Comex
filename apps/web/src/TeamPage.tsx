@@ -270,7 +270,7 @@ export default function TeamPage({ data, error, loading, refresh, onOpenWork }: 
                   {works.map((work) => (
                     <button key={work.id} onClick={() => onOpenWork(work.id)}>
                       <span className="team-work-index">
-                        {work.name.match(/Obra\s*([\w-]+)/i)?.[1] || "—"}
+                        {work.name.match(/Obra\s*(?:\|\s*)?(\d{2,})/i)?.[1] || "—"}
                       </span>
                       <span>
                         <strong>{work.name}</strong>

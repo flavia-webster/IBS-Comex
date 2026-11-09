@@ -18,7 +18,6 @@ Requer Node.js 20.19+ e npm 10+.
 
 ```bash
 npm ci
-cp apps/api/.env.example apps/api/.env
 npm run dev:api
 ```
 
@@ -28,22 +27,22 @@ Em outro terminal:
 npm run dev:web
 ```
 
-Abra `http://localhost:5173`. O modo inicial é `DATA_SOURCE=mock` e exibe claramente Obras fictícias. Também é possível executar `npm run build && npm run start -w @ibs/api` e abrir `http://localhost:3001`, pois a API serve a interface compilada na mesma origem.
+Abra `http://localhost:5173`. Em uma instalação nova, copie `apps/api/.env.example` para `apps/api/.env` antes de iniciar a API; o exemplo usa `DATA_SOURCE=mock` e exibe claramente Obras fictícias. Também é possível executar `npm run build && npm run start -w @ibs/api` e abrir `http://localhost:3001`, pois a API serve a interface compilada na mesma origem.
 
-Para conectar a conta real, edite `apps/api/.env`: `DATA_SOURCE=clickup`, insira `CLICKUP_TOKEN` **da conta IBS** e defina `APP_USER` e `APP_PASSWORD` para proteger a central. Os IDs do link fornecido já estão no exemplo: workspace `90171483177`, espaço `90177668619`. Não coloque o token no frontend nem em `VITE_API_BASE_URL`.
+Esta cópia local já tem a conexão real configurada em `apps/api/.env` (arquivo ignorado pelo Git). Para abrir a prévia compilada, use `npm run build && npm run start -w @ibs/api`, acesse `http://localhost:3001` e informe o usuário `ibs` e a senha `APP_PASSWORD` guardada no mesmo `.env`. Em outra instalação, configure `DATA_SOURCE=clickup`, `CLICKUP_TOKEN` da conta IBS, `APP_USER` e `APP_PASSWORD`. Os IDs do link fornecido já estão no exemplo: workspace `90171483177`, espaço `90177668619`. Não coloque o token no frontend nem em `VITE_API_BASE_URL`.
 
 ## Organização esperada no ClickUp
 
 - Espaço: **Obras**.
-- Uma pasta por Obra com nome `Obra 272 | Cliente`.
-- Uma lista `Acompanhamento da Obra` com o registro principal e os campos abaixo.
-- Atividades em listas dentro da pasta da Obra, com responsável e prazo.
+- Uma pasta por Obra. A conta real usa variações como `Obra 272 | Cliente`, `Obra | 20260296 - Cliente` e `OBRA 20260298 - Cliente`.
+- Uma lista `Acompanhamento da Obra` com o registro principal e, em algumas Obras, tarefas de apoio.
+- Atividades dentro da pasta da Obra, com responsável e prazo quando registrados.
 
-O leitor só exibe pastas cujo nome segue o padrão de Obra. Se a estrutura real da conta estiver diferente, adapte `apps/api/src/normalize.ts` antes de ativar o modo real. A conta IBS ainda precisa ser validada com um token autorizado; o conector ClickUp disponível nesta sessão não abriu esse workspace.
+O leitor só exibe pastas cujo nome segue o padrão de Obra. A conexão real foi validada neste workspace. Pastas ainda sem tarefas aparecem no cadastro, após as Obras com atividade. O registro principal é identificado pelo número da Obra e pelo campo `Empresa`; as outras tarefas da mesma lista permanecem visíveis como atividades.
 
-Campos reconhecidos no registro principal: `Fase atual`, `Responsável principal`, `Próxima ação`, `Dono da ação`, `Prazo da próxima ação`, `Data de envio da proforma`, `Situação do retorno da proforma`, `Situação financeira`, `Próximo vencimento` e `Documentos pendentes`. Algumas variações de nome estão mapeadas no normalizador. Campos ausentes permanecem vazios. O painel pode usar a atividade aberta com prazo mais próximo como próxima ação **somente quando esse campo não estiver preenchido**.
+Campos reconhecidos no registro principal: `Empresa`, `Fase atual`, `Responsável principal`, `Próxima ação`, `Dono da ação`, `Data da próxima ação`, `Data de envio da proforma`, `Retorno da proforma`, `Situação financeira`, `Próximo vencimento` e `Documentos pendentes`. Algumas variações de nome estão mapeadas no normalizador. Na conta IBS, a fase vem normalmente do status da tarefa principal. Campos ausentes permanecem vazios. O painel pode usar a atividade aberta com prazo mais próximo como próxima ação **somente quando esse campo não estiver preenchido**.
 
-As fases exibidas seguem a proposta IBS: Cotação inicial → Em cotação → Proforma enviada → Compra autorizada → Emitindo OC e aguardando mercadorias → Preparação da carga e documentações → Aguardando coleta → Embarcado → Entregue no destino. A entrega não marca o financeiro como quitado.
+As fases exibidas seguem os status encontrados na conta IBS: Cotação inicial → Em cotação → Comparativo enviado → Proforma enviada → Compra autorizada → Emitindo OC e aguardando mercadorias → Preparação da carga e documentações → Aguardando coleta → Embarcado → Concluída. A entrega não marca o financeiro como quitado.
 
 ## Página Equipe
 
@@ -69,4 +68,4 @@ Em `DATA_SOURCE=clickup`, todas as páginas e dados, exceto a rota de saúde, ex
 
 O `render.yaml` cria um único serviço web. No primeiro Blueprint, informe `CLICKUP_TOKEN`, `APP_USER` e `APP_PASSWORD` como segredos. O build compila API e interface; a API serve ambos na mesma origem. O serviço só inicia no modo real se todas as credenciais obrigatórias estiverem presentes. A rota `/api/health` é usada no health check.
 
-Se o espaço IBS ainda não segue a organização por Obra, mantenha o projeto em modo mock até concluir e conferir uma Obra-modelo. Valide uma Obra com atividades, proforma, documentos e pagamento antes de usar os indicadores em gestão.
+Ao publicar, configure os segredos no serviço Render separadamente da cópia local. Confira uma Obra com atividades, proforma, documentos e pagamento antes de usar os indicadores em gestão.
