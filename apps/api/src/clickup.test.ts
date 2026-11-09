@@ -12,6 +12,7 @@ const config: Config = {
   spaceId: "90177668619",
   appUser: "user",
   appPassword: "password",
+  localPreview: false,
 };
 
 describe("leitor ClickUp", () => {

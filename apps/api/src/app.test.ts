@@ -14,6 +14,7 @@ const config: Config = {
   spaceId: "90177668619",
   appUser: "user",
   appPassword: "password",
+  localPreview: false,
 };
 let server: Server | null = null;
 afterEach(async () => {
@@ -25,6 +26,18 @@ afterEach(async () => {
 });
 
 describe("API protegida", () => {
+  it("abre a prévia local sem login somente pela interface de loopback", async () => {
+    const source: SourceData = { folders: [{ id: "1", name: "Obra 1 | Cliente" }], tasks: [] };
+    server = createApp(
+      { ...config, localPreview: true, appUser: "", appPassword: "" },
+      async () => source,
+    ).listen(0, "127.0.0.1");
+    await new Promise<void>((resolve) => server!.once("listening", resolve));
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Porta não disponível");
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/dashboard`);
+    expect(response.status).toBe(200);
+  });
   it("exige credenciais antes de entregar dados reais", async () => {
     const source: SourceData = { folders: [{ id: "1", name: "Obra 1 | Cliente" }], tasks: [] };
     server = createApp(config, async () => source).listen(0);

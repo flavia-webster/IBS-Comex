@@ -29,7 +29,7 @@ npm run dev:web
 
 Abra `http://localhost:5173`. Em uma instalação nova, copie `apps/api/.env.example` para `apps/api/.env` antes de iniciar a API; o exemplo usa `DATA_SOURCE=mock` e exibe claramente Obras fictícias. Também é possível executar `npm run build && npm run start -w @ibs/api` e abrir `http://localhost:3001`, pois a API serve a interface compilada na mesma origem.
 
-Esta cópia local já tem a conexão real configurada em `apps/api/.env` (arquivo ignorado pelo Git). Para abrir a prévia compilada, use `npm run build && npm run start -w @ibs/api`, acesse `http://localhost:3001` e informe o usuário `ibs` e a senha `APP_PASSWORD` guardada no mesmo `.env`. Em outra instalação, configure `DATA_SOURCE=clickup`, `CLICKUP_TOKEN` da conta IBS, `APP_USER` e `APP_PASSWORD`. Os IDs do link fornecido já estão no exemplo: workspace `90171483177`, espaço `90177668619`. Não coloque o token no frontend nem em `VITE_API_BASE_URL`.
+Esta cópia local já tem a conexão real configurada em `apps/api/.env` (arquivo ignorado pelo Git). Para abrir a prévia compilada, use `npm run build && npm run start -w @ibs/api` e acesse `http://localhost:3001`; **não é preciso criar usuário ou senha**. A opção `LOCAL_PREVIEW=true` limita o servidor ao próprio computador. Em outra instalação, configure `DATA_SOURCE=clickup` e `CLICKUP_TOKEN` da conta IBS. Para publicação, deixe `LOCAL_PREVIEW=false` e configure `APP_USER` e `APP_PASSWORD`. Os IDs do link fornecido já estão no exemplo: workspace `90171483177`, espaço `90177668619`. Não coloque o token no frontend nem em `VITE_API_BASE_URL`.
 
 ## Organização esperada no ClickUp
 
@@ -69,7 +69,7 @@ npm test
 npm run build
 ```
 
-Em `DATA_SOURCE=clickup`, todas as páginas e dados, exceto a rota de saúde, exigem autenticação HTTP Basic. Use HTTPS ao publicar. O token ClickUp e a senha ficam apenas no ambiente do servidor. O dashboard não substitui permissões ou validação de dados dentro do ClickUp.
+Em `DATA_SOURCE=clickup`, todas as páginas e dados, exceto a rota de saúde, exigem autenticação HTTP Basic fora da prévia local. Com `LOCAL_PREVIEW=true`, o servidor aceita conexões apenas em `127.0.0.1` e dispensa login. Use HTTPS ao publicar. O token ClickUp e a senha ficam apenas no ambiente do servidor. O dashboard não substitui permissões ou validação de dados dentro do ClickUp.
 
 ## Publicação no Render
 

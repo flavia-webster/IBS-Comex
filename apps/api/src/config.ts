@@ -8,6 +8,7 @@ export type Config = {
   spaceId: string;
   appUser: string;
   appPassword: string;
+  localPreview: boolean;
 };
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -24,6 +25,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
     spaceId: env.CLICKUP_SPACE_ID || "",
     appUser: env.APP_USER || "",
     appPassword: env.APP_PASSWORD || "",
+    localPreview: env.LOCAL_PREVIEW === "true",
   };
   if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535)
     throw new Error("PORT inválida");
@@ -37,7 +39,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
       "Configure CLICKUP_TOKEN, CLICKUP_WORKSPACE_ID e CLICKUP_SPACE_ID da IBS para DATA_SOURCE=clickup",
     );
   }
-  if (source === "clickup" && (!config.appUser || !config.appPassword))
+  if (source === "clickup" && !config.localPreview && (!config.appUser || !config.appPassword))
     throw new Error("Configure APP_USER e APP_PASSWORD para proteger a central da IBS");
   return config;
 }

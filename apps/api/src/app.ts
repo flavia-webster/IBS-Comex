@@ -30,6 +30,13 @@ export function createApp(config: Config, loader?: Loader, teamLoader?: Loader) 
   );
   if (config.source === "clickup")
     app.use((request, response, next) => {
+      if (
+        config.localPreview &&
+        ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(request.socket.localAddress || "")
+      ) {
+        next();
+        return;
+      }
       const value = request.headers.authorization || "";
       const encoded = value.startsWith("Basic ") ? value.slice(6) : "";
       let user = "";
