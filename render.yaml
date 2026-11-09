@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: ibs-comex-central-operacional
+    runtime: node
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start -w @ibs/api
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATA_SOURCE
+        value: clickup
+      - key: CLICKUP_WORKSPACE_ID
+        value: "90171483177"
+      - key: CLICKUP_SPACE_ID
+        value: "90177668619"
+      - key: CACHE_TTL_MS
+        value: "60000"
+      - key: CLICKUP_TOKEN
+        sync: false
+      - key: APP_USER
+        sync: false
+      - key: APP_PASSWORD
+        sync: false

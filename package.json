@@ -1,0 +1,22 @@
+{
+  "name": "ibs-comex-central-operacional",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @ibs/api",
+    "dev:web": "npm run dev -w @ibs/web",
+    "build": "npm run build -w @ibs/api && npm run build -w @ibs/web",
+    "test": "npm run test -w @ibs/api",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.10"
+  }
+}

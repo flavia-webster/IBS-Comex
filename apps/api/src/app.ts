@@ -1,0 +1,125 @@
+import express from "express";
+import cors from "cors";
+import { existsSync } from "node:fs";
+import { timingSafeEqual } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import type { Config } from "./config.js";
+import { ClickUpReader } from "./clickup.js";
+import { mockSource } from "./mock.js";
+import { normalize } from "./normalize.js";
+import { buildDashboard } from "./dashboard.js";
+import type { Dashboard, SourceData } from "./types.js";
+
+type Loader = () => Promise<SourceData>;
+
+export function createApp(config: Config, loader?: Loader) {
+  const app = express();
+  const allowed = config.origin
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  app.use(
+    cors({ origin: (origin, callback) => callback(null, !origin || allowed.includes(origin)) }),
+  );
+  app.disable("x-powered-by");
+  app.get("/api/health", (_request, response) =>
+    response.json({ ok: true, source: config.source, cachedAt: cached?.fetchedAt || null }),
+  );
+  if (config.source === "clickup")
+    app.use((request, response, next) => {
+      const value = request.headers.authorization || "";
+      const encoded = value.startsWith("Basic ") ? value.slice(6) : "";
+      let user = "";
+      let password = "";
+      try {
+        const pair = Buffer.from(encoded, "base64").toString("utf8");
+        const divider = pair.indexOf(":");
+        if (divider >= 0) {
+          user = pair.slice(0, divider);
+          password = pair.slice(divider + 1);
+        }
+      } catch {
+        /* acesso recusado */
+      }
+      const same = (a: string, b: string) => {
+        const left = Buffer.from(a);
+        const right = Buffer.from(b);
+        return left.length === right.length && timingSafeEqual(left, right);
+      };
+      if (!same(user, config.appUser) || !same(password, config.appPassword)) {
+        response.setHeader("WWW-Authenticate", 'Basic realm="IBS Comex"');
+        response.status(401).send("Acesso restrito");
+        return;
+      }
+      next();
+    });
+  app.use((_request, response, next) => {
+    response.setHeader("Cache-Control", "no-store");
+    next();
+  });
+  const load =
+    loader ||
+    (config.source === "mock" ? async () => mockSource() : () => new ClickUpReader(config).load());
+  let cached: Dashboard | null = null;
+  let validUntil = 0;
+  let inflight: Promise<Dashboard> | null = null;
+
+  async function dashboard(): Promise<Dashboard> {
+    if (cached && Date.now() < validUntil) return cached;
+    if (!inflight)
+      inflight = load()
+        .then((raw) => {
+          cached = buildDashboard(normalize(raw), config.source);
+          validUntil = Date.now() + config.ttl;
+          return cached;
+        })
+        .catch((error: unknown) => {
+          if (cached)
+            return {
+              ...cached,
+              stale: true,
+              error: error instanceof Error ? error.message : "Falha ao atualizar ClickUp",
+            };
+          throw error;
+        })
+        .finally(() => {
+          inflight = null;
+        });
+    return inflight;
+  }
+
+  app.get("/api/dashboard", async (_request, response) => {
+    try {
+      response.json(await dashboard());
+    } catch (error) {
+      response
+        .status(503)
+        .json({ error: error instanceof Error ? error.message : "Falha ao carregar dados" });
+    }
+  });
+  app.get("/api/works/:id", async (request, response) => {
+    try {
+      const work = (await dashboard()).works.find((item) => item.id === request.params.id);
+      if (!work) {
+        response.status(404).json({ error: "Obra não encontrada" });
+        return;
+      }
+      response.json(work);
+    } catch (error) {
+      response
+        .status(503)
+        .json({ error: error instanceof Error ? error.message : "Falha ao carregar dados" });
+    }
+  });
+  const webDist = fileURLToPath(new URL("../../web/dist/", import.meta.url));
+  if (existsSync(path.join(webDist, "index.html"))) {
+    app.use(express.static(webDist));
+    app.use((request, response, next) => {
+      if (request.method === "GET" && !request.path.startsWith("/api/"))
+        response.sendFile(path.join(webDist, "index.html"));
+      else next();
+    });
+  }
+  return app;
+}
