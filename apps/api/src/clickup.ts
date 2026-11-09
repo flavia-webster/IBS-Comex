@@ -39,11 +39,7 @@ export class ClickUpReader {
     throw last;
   }
 
-  async load(): Promise<SourceData> {
-    const foldersResponse = await this.get<{ folders: ClickUpFolder[] }>(
-      `/space/${this.config.spaceId}/folder?archived=false`,
-    );
-    const folders = foldersResponse.folders || [];
+  private async readTasks(spaceId?: string): Promise<ClickUpTask[]> {
     const tasks = new Map<string, ClickUpTask>();
     for (let page = 0; page < 500; page++) {
       const query = new URLSearchParams({
@@ -52,7 +48,7 @@ export class ClickUpReader {
         subtasks: "true",
         order_by: "id",
       });
-      query.append("space_ids[]", this.config.spaceId);
+      if (spaceId) query.append("space_ids[]", spaceId);
       const response = await this.get<{ tasks: ClickUpTask[] }>(
         `/team/${this.config.workspaceId}/task?${query}`,
       );
@@ -63,10 +59,29 @@ export class ClickUpReader {
           tasks.set(task.id, task);
           added++;
         }
-      if (batch.length < 100) return { folders, tasks: [...tasks.values()] };
+      if (batch.length < 100) return [...tasks.values()];
       if (added === 0)
         throw new Error("Paginação ClickUp repetiu tarefas; atualização interrompida.");
     }
     throw new Error("Limite de paginação ClickUp excedido; atualização interrompida.");
+  }
+
+  async load(): Promise<SourceData> {
+    const [foldersResponse, tasks] = await Promise.all([
+      this.get<{ folders: ClickUpFolder[] }>(`/space/${this.config.spaceId}/folder?archived=false`),
+      this.readTasks(this.config.spaceId),
+    ]);
+    return { folders: foldersResponse.folders || [], tasks };
+  }
+
+  async loadTeam(): Promise<SourceData> {
+    const [foldersResponse, spacesResponse, tasks] = await Promise.all([
+      this.get<{ folders: ClickUpFolder[] }>(`/space/${this.config.spaceId}/folder?archived=false`),
+      this.get<{ spaces: Array<{ id: string; name: string }> }>(
+        `/team/${this.config.workspaceId}/space?archived=false`,
+      ),
+      this.readTasks(),
+    ]);
+    return { folders: foldersResponse.folders || [], spaces: spacesResponse.spaces || [], tasks };
   }
 }

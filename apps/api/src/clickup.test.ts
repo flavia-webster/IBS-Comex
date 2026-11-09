@@ -38,4 +38,27 @@ describe("leitor ClickUp", () => {
     expect(urls.filter((url) => url.includes("/task?"))).toHaveLength(2);
     expect(urls.every((url) => url.includes("90177668619"))).toBe(true);
   });
+  it("consulta o workspace inteiro para a Equipe, sem filtro de espaço", async () => {
+    const urls: string[] = [];
+    const fakeFetch = (async (input: string | URL | Request) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes("/folder"))
+        return new Response(JSON.stringify({ folders: [] }), { status: 200 });
+      if (url.includes("/space?"))
+        return new Response(JSON.stringify({ spaces: [{ id: "a", name: "Obras" }] }), {
+          status: 200,
+        });
+      return new Response(JSON.stringify({ tasks: [{ id: "outro-espaco", assignees: [] }] }), {
+        status: 200,
+      });
+    }) as typeof fetch;
+    const data = await new ClickUpReader(config, fakeFetch).loadTeam();
+    expect(data.tasks.map((task) => task.id)).toEqual(["outro-espaco"]);
+    const taskUrl = urls.find((url) => url.includes("/task?"));
+    expect(taskUrl).toBeDefined();
+    expect(taskUrl).not.toContain("space_ids");
+    expect(taskUrl).toContain("include_closed=true");
+    expect(taskUrl).toContain("subtasks=true");
+  });
 });

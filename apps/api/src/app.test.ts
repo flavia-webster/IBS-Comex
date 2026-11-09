@@ -39,4 +39,39 @@ describe("API protegida", () => {
     expect(allowed.status).toBe(200);
     expect((await allowed.json()).summary.totalWorks).toBe(1);
   });
+  it("protege a rota Equipe e reutiliza o cache da leitura do workspace", async () => {
+    let loads = 0;
+    const source: SourceData = {
+      folders: [{ id: "1", name: "Obra 1 | Cliente" }],
+      spaces: [{ id: "crm", name: "CRM" }],
+      tasks: [
+        {
+          id: "task",
+          name: "Revisar contato",
+          space: { id: "crm" },
+          assignees: [{ id: 12, username: "Ana" }],
+        },
+      ],
+    };
+    server = createApp(
+      config,
+      async () => source,
+      async () => {
+        loads++;
+        return source;
+      },
+    ).listen(0);
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Porta não disponível");
+    const url = `http://127.0.0.1:${address.port}/api/team`;
+    expect((await fetch(url)).status).toBe(401);
+    const headers = { Authorization: `Basic ${Buffer.from("user:password").toString("base64")}` };
+    const first = await fetch(url, { headers });
+    expect(first.status).toBe(200);
+    const snapshot = await first.json();
+    expect(snapshot.tasks[0].spaceName).toBe("CRM");
+    expect(snapshot.members[0].name).toBe("Ana");
+    await fetch(url, { headers });
+    expect(loads).toBe(1);
+  });
 });

@@ -1,4 +1,5 @@
 import type { Activity, ClickUpField, ClickUpTask, SourceData, Work } from "./types.js";
+import { isTaskDone, isWorkFolder, rootFolderId, taskStatus, toIso } from "./taskUtils.js";
 
 const tidy = (value: string) =>
   value
@@ -6,13 +7,6 @@ const tidy = (value: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
-const toIso = (value: unknown): string | null => {
-  if (value === null || value === undefined || value === "") return null;
-  const date = new Date(
-    typeof value === "number" || /^\d+$/.test(String(value)) ? Number(value) : String(value),
-  );
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
-};
 const field = (task: ClickUpTask, names: string[]): ClickUpField | undefined =>
   task.custom_fields?.find((item) => names.some((name) => tidy(item.name) === tidy(name)));
 const fieldText = (task: ClickUpTask, names: string[]): string | null => {
@@ -43,21 +37,10 @@ const fieldText = (task: ClickUpTask, names: string[]): string | null => {
 const fieldDate = (task: ClickUpTask, names: string[]) => toIso(field(task, names)?.value);
 const owners = (task: ClickUpTask) =>
   task.assignees?.map((person) => person.username || person.email || String(person.id)) || [];
-const status = (task: ClickUpTask) =>
-  typeof task.status === "string" ? task.status : task.status?.status || "Sem status";
-const done = (task: ClickUpTask) =>
-  Boolean(task.date_closed) ||
-  (typeof task.status !== "string" && ["done", "closed"].includes(task.status?.type || ""));
-const folderParent = (parent: SourceData["folders"][number]["parent_folder"]) =>
-  typeof parent === "string" ? parent : parent?.id;
-
 export function normalize(source: SourceData): Work[] {
   const folders = new Map(source.folders.map((folder) => [folder.id, folder]));
   const works = new Map<string, Work>();
-  for (const folder of source.folders.filter(
-    (folder) =>
-      !folderParent(folder.parent_folder) && /^Obra\s*#?[\w-]+\s*[|–-]\s*.+$/i.test(folder.name),
-  )) {
+  for (const folder of source.folders.filter(isWorkFolder)) {
     const match = folder.name.match(/^Obra\s*#?([\w-]+)\s*[|–-]\s*(.+)$/i);
     works.set(folder.id, {
       id: folder.id,
@@ -78,17 +61,7 @@ export function normalize(source: SourceData): Work[] {
     });
   }
   for (const task of source.tasks) {
-    let folderId = task.folder?.id;
-    const seen = new Set<string>();
-    while (
-      folderId &&
-      folders.has(folderId) &&
-      folderParent(folders.get(folderId)?.parent_folder) &&
-      !seen.has(folderId)
-    ) {
-      seen.add(folderId);
-      folderId = folderParent(folders.get(folderId)?.parent_folder);
-    }
+    const folderId = rootFolderId(task.folder?.id, folders);
     const work = folderId ? works.get(folderId) : undefined;
     if (!work) continue;
     const isMain =
@@ -130,8 +103,8 @@ export function normalize(source: SourceData): Work[] {
       url: task.url || null,
       workId: work.id,
       list: task.list?.name || null,
-      status: status(task),
-      done: done(task),
+      status: taskStatus(task),
+      done: isTaskDone(task),
       owner: owners(task),
       dueAt: toIso(task.due_date),
       updatedAt: toIso(task.date_updated),

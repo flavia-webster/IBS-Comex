@@ -59,3 +59,35 @@ export type Dashboard = {
     phaseCounts: Record<string, number>;
   };
 };
+
+export type TeamTask = {
+  id: string;
+  name: string;
+  url: string | null;
+  assigneeIds: string[];
+  status: string;
+  done: boolean;
+  dueAt: string | null;
+  deadline: "overdue" | "today" | "soon" | "later" | "none" | "done";
+  spaceName: string;
+  folderName: string | null;
+  listName: string | null;
+  workId: string | null;
+  workName: string | null;
+};
+export type TeamMember = {
+  id: string;
+  name: string;
+  total: number;
+  active: number;
+  overdue: number;
+  dueSoon: number;
+};
+export type TeamSnapshot = {
+  source: "mock" | "clickup";
+  fetchedAt: string;
+  stale: boolean;
+  error: string | null;
+  members: TeamMember[];
+  tasks: TeamTask[];
+};

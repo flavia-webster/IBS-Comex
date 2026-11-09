@@ -1,22 +1,12 @@
 import type { Alert, Dashboard, Work } from "./types.js";
-
-const day = (iso: string) => {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(iso));
-  const get = (type: string) => parts.find((part) => part.type === type)?.value || "00";
-  return `${get("year")}-${get("month")}-${get("day")}`;
-};
+import { localDay } from "./taskUtils.js";
 
 export function buildDashboard(
   works: Work[],
   source: Dashboard["source"],
   now = new Date(),
 ): Dashboard {
-  const today = day(now.toISOString());
+  const today = localDay(now.toISOString());
   const alerts: Alert[] = [];
   let openActivities = 0;
   let overdueActivities = 0;
@@ -37,7 +27,7 @@ export function buildDashboard(
       pendingPayments++;
     if (
       work.paymentDueAt &&
-      day(work.paymentDueAt) < today &&
+      localDay(work.paymentDueAt) < today &&
       !/quitad|pago|liquidado/i.test(work.financialStatus || "")
     ) {
       alerts.push({
@@ -85,7 +75,7 @@ export function buildDashboard(
           activityId: activity.id,
           message: `Sem prazo: ${activity.name}`,
         });
-      else if (day(activity.dueAt) < today) {
+      else if (localDay(activity.dueAt) < today) {
         overdueActivities++;
         alerts.push({
           id: `overdue-${activity.id}`,

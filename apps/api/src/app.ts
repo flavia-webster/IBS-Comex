@@ -9,11 +9,12 @@ import { ClickUpReader } from "./clickup.js";
 import { mockSource } from "./mock.js";
 import { normalize } from "./normalize.js";
 import { buildDashboard } from "./dashboard.js";
-import type { Dashboard, SourceData } from "./types.js";
+import { buildTeamSnapshot } from "./team.js";
+import type { Dashboard, SourceData, TeamSnapshot } from "./types.js";
 
 type Loader = () => Promise<SourceData>;
 
-export function createApp(config: Config, loader?: Loader) {
+export function createApp(config: Config, loader?: Loader, teamLoader?: Loader) {
   const app = express();
   const allowed = config.origin
     .split(",")
@@ -58,12 +59,17 @@ export function createApp(config: Config, loader?: Loader) {
     response.setHeader("Cache-Control", "no-store");
     next();
   });
+  const reader = config.source === "clickup" ? new ClickUpReader(config) : null;
   const load =
-    loader ||
-    (config.source === "mock" ? async () => mockSource() : () => new ClickUpReader(config).load());
+    loader || (config.source === "mock" ? async () => mockSource() : () => reader!.load());
+  const loadTeam =
+    teamLoader || (config.source === "mock" ? async () => mockSource() : () => reader!.loadTeam());
   let cached: Dashboard | null = null;
   let validUntil = 0;
   let inflight: Promise<Dashboard> | null = null;
+  let teamCached: TeamSnapshot | null = null;
+  let teamValidUntil = 0;
+  let teamInflight: Promise<TeamSnapshot> | null = null;
 
   async function dashboard(): Promise<Dashboard> {
     if (cached && Date.now() < validUntil) return cached;
@@ -89,6 +95,30 @@ export function createApp(config: Config, loader?: Loader) {
     return inflight;
   }
 
+  async function team(): Promise<TeamSnapshot> {
+    if (teamCached && Date.now() < teamValidUntil) return teamCached;
+    if (!teamInflight)
+      teamInflight = loadTeam()
+        .then((raw) => {
+          teamCached = buildTeamSnapshot(raw, config.source);
+          teamValidUntil = Date.now() + config.ttl;
+          return teamCached;
+        })
+        .catch((error: unknown) => {
+          if (teamCached)
+            return {
+              ...teamCached,
+              stale: true,
+              error: error instanceof Error ? error.message : "Falha ao atualizar a equipe",
+            };
+          throw error;
+        })
+        .finally(() => {
+          teamInflight = null;
+        });
+    return teamInflight;
+  }
+
   app.get("/api/dashboard", async (_request, response) => {
     try {
       response.json(await dashboard());
@@ -96,6 +126,15 @@ export function createApp(config: Config, loader?: Loader) {
       response
         .status(503)
         .json({ error: error instanceof Error ? error.message : "Falha ao carregar dados" });
+    }
+  });
+  app.get("/api/team", async (_request, response) => {
+    try {
+      response.json(await team());
+    } catch (error) {
+      response.status(503).json({
+        error: error instanceof Error ? error.message : "Falha ao carregar equipe",
+      });
     }
   });
   app.get("/api/works/:id", async (request, response) => {

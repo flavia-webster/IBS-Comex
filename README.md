@@ -10,7 +10,7 @@ apps/web/src/   Interface, filtros, detalhe da Obra e atualização automática
 render.yaml     Um serviço Render para API e interface na mesma origem
 ```
 
-O backend faz **somente GET** no ClickUp. Consulta as pastas do espaço configurado e as tarefas desse espaço, com páginas de 100, deduplicação por ID, timeout e tentativas controladas. A interface consulta `/api/dashboard` a cada 60 segundos e ao voltar para a aba. A API mantém cache por 60 segundos e mostra a última leitura com aviso caso a atualização falhe. Nenhuma automação muda fase, cria tarefa ou cobra alguém no ClickUp; o lembrete da proforma aparece como sinal no painel.
+O backend faz **somente GET** no ClickUp. A carteira de Obras consulta o espaço configurado. A página **Equipe** consulta separadamente todas as tarefas visíveis ao token no workspace IBS, incluindo outros espaços, fases, tarefas concluídas e subtarefas. Ambas as leituras usam páginas de 100, deduplicação por ID, timeout, tentativas controladas e caches independentes de 60 segundos. A interface atualiza a página aberta a cada 60 segundos e ao voltar para a aba. Em caso de falha, mostra a última leitura com aviso. Nenhuma automação muda fase, cria tarefa ou cobra alguém no ClickUp; o lembrete da proforma aparece como sinal no painel.
 
 ## Rodar localmente
 
@@ -45,10 +45,17 @@ Campos reconhecidos no registro principal: `Fase atual`, `Responsável principal
 
 As fases exibidas seguem a proposta IBS: Cotação inicial → Em cotação → Proforma enviada → Compra autorizada → Emitindo OC e aguardando mercadorias → Preparação da carga e documentações → Aguardando coleta → Embarcado → Entregue no destino. A entrega não marca o financeiro como quitado.
 
+## Página Equipe
+
+O menu lateral permite ver **Todos** ou selecionar uma pessoa pelo ID do usuário ClickUp. Mostra a carteira completa de tarefas atribuídas em qualquer espaço do workspace IBS, com busca, filtros por status e prazo, e carregamento progressivo da lista. Tarefas compartilhadas aparecem para cada responsável. A lista de Obras considera apenas tarefas abertas vinculadas às pastas de Obras do espaço configurado. O bloco de prazos destaca vencidas, as que vencem hoje e as dos próximos sete dias, no fuso de São Paulo.
+
+O ClickUp só retorna tarefas às quais o token tem acesso. Tarefas arquivadas e pessoas sem qualquer tarefa atribuída não entram nessa leitura. A página não consulta outras contas ou workspaces.
+
 ## Endpoints e verificação
 
 - `GET /api/health`: saúde do serviço; não retorna credenciais.
 - `GET /api/dashboard`: carteira, atividades, indicadores e pendências.
+- `GET /api/team`: pessoas com tarefas e carteira de tarefas atribuídas em todo o workspace IBS.
 - `GET /api/works/:id`: detalhe de uma Obra.
 
 ```bash

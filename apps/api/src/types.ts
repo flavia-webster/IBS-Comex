@@ -16,6 +16,7 @@ export type ClickUpTask = {
   date_closed?: string | null;
   date_updated?: string | null;
   assignees?: Array<{ id: number | string; username?: string; email?: string }>;
+  space?: { id: string; name?: string };
   folder?: { id: string; name?: string };
   list?: { id: string; name?: string };
   custom_fields?: ClickUpField[];
@@ -26,7 +27,43 @@ export type ClickUpFolder = {
   name: string;
   parent_folder?: string | { id: string } | null;
 };
-export type SourceData = { folders: ClickUpFolder[]; tasks: ClickUpTask[] };
+export type ClickUpSpace = { id: string; name: string };
+export type SourceData = {
+  folders: ClickUpFolder[];
+  tasks: ClickUpTask[];
+  spaces?: ClickUpSpace[];
+};
+export type TeamTask = {
+  id: string;
+  name: string;
+  url: string | null;
+  assigneeIds: string[];
+  status: string;
+  done: boolean;
+  dueAt: string | null;
+  deadline: "overdue" | "today" | "soon" | "later" | "none" | "done";
+  spaceName: string;
+  folderName: string | null;
+  listName: string | null;
+  workId: string | null;
+  workName: string | null;
+};
+export type TeamMember = {
+  id: string;
+  name: string;
+  total: number;
+  active: number;
+  overdue: number;
+  dueSoon: number;
+};
+export type TeamSnapshot = {
+  source: "mock" | "clickup";
+  fetchedAt: string;
+  stale: boolean;
+  error: string | null;
+  members: TeamMember[];
+  tasks: TeamTask[];
+};
 export type Activity = {
   id: string;
   name: string;
