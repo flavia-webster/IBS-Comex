@@ -10,7 +10,7 @@ apps/web/src/   Interface, filtros, detalhe da Obra e atualização automática
 render.yaml     Um serviço Render para API e interface na mesma origem
 ```
 
-O backend faz **somente GET** no ClickUp. A carteira de Obras consulta o espaço configurado. A página **Equipe** consulta separadamente todas as tarefas visíveis ao token no workspace IBS, incluindo outros espaços, fases, tarefas concluídas e subtarefas. Ambas as leituras usam páginas de 100, deduplicação por ID, timeout, tentativas controladas e caches independentes de 60 segundos. A interface atualiza a página aberta a cada 60 segundos e ao voltar para a aba. Em caso de falha, mostra a última leitura com aviso. Nenhuma automação muda fase, cria tarefa ou cobra alguém no ClickUp; o lembrete da proforma aparece como sinal no painel.
+O backend faz **somente GET** no ClickUp. A carteira de Obras consulta o espaço configurado. As páginas **Equipe** e **Clientes e países** compartilham uma leitura das tarefas visíveis ao token em todo o workspace IBS, incluindo o CRM. As leituras usam páginas de 100, deduplicação por ID, timeout, tentativas controladas e cache de 60 segundos. A interface atualiza a página aberta a cada 60 segundos e ao voltar para a aba. Em caso de falha, mostra a última leitura com aviso. Nenhuma automação muda fase, cria tarefa ou cobra alguém no ClickUp; o lembrete da proforma aparece como sinal no painel.
 
 ## Rodar localmente
 
@@ -50,11 +50,18 @@ O menu lateral permite ver **Todos** ou selecionar uma pessoa pelo ID do usuári
 
 O ClickUp só retorna tarefas às quais o token tem acesso. Tarefas arquivadas e pessoas sem qualquer tarefa atribuída não entram nessa leitura. A página não consulta outras contas ou workspaces.
 
+## Clientes e países
+
+A quinta página lê os registros das listas **Contatos** e **Negociações** do espaço **CRM**. Consolida empresas pelo campo `Empresa`, reúne grafias equivalentes do mesmo país no campo `País` e mostra ranking geográfico, segmento, quantidade de contatos e negociações, data do último contato (quando preenchida) e Obras vinculadas. Uma Obra só é vinculada quando o seu campo `Empresa` corresponde ao cadastro do CRM. Registros sem empresa não são contados como clientes, e empresas sem país ficam fora do ranking, com contagem separada. O painel reúne clientes e potenciais clientes cadastrados; não presume que uma negociação foi fechada.
+
+O ranking pode filtrar a tabela de empresas. Os botões **Exportar países** e **Exportar clientes** baixam arquivos CSV com cabeçalhos em português, compatíveis com Excel e outras planilhas. A exportação de clientes respeita os filtros de país e busca aplicados na tela.
+
 ## Endpoints e verificação
 
 - `GET /api/health`: saúde do serviço; não retorna credenciais.
 - `GET /api/dashboard`: carteira, atividades, indicadores e pendências.
 - `GET /api/team`: pessoas com tarefas e carteira de tarefas atribuídas em todo o workspace IBS.
+- `GET /api/clients`: empresas consolidadas e países do CRM IBS.
 - `GET /api/works/:id`: detalhe de uma Obra.
 
 ```bash

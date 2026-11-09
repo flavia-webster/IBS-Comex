@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { loadDashboard } from "./api";
 import TeamPage from "./TeamPage";
 import { useTeam } from "./useTeam";
+import ClientsPage from "./ClientsPage";
+import { useClients } from "./useClients";
 import type { Alert, Dashboard, Work } from "./types";
 
-type Page = "overview" | "works" | "alerts" | "team";
+type Page = "overview" | "works" | "alerts" | "team" | "clients";
 const phases = [
   "Cotação inicial",
   "Em cotação",
@@ -41,6 +43,8 @@ const iconPaths: Record<string, string> = {
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   box: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
   crew: "M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 20v-2a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75",
+  globe:
+    "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2c2.5 2.7 3.8 6 3.8 10S14.5 19.3 12 22M12 2C9.5 4.7 8.2 8 8.2 12S9.5 19.3 12 22",
   alert: "M12 3L2 21h20L12 3zM12 9v5M12 18h.01",
   sync: "M20 7V3h-4M4 17v4h4M20 7a8 8 0 0 0-14-2M4 17a8 8 0 0 0 14 2",
   expand: "M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5",
@@ -346,8 +350,11 @@ function WorkDetail({ work, onClose }: { work: Work; onClose: () => void }) {
 
 export default function App() {
   const [page, setPage] = useState<Page>("overview");
-  const { data, error, loading, refreshing, refresh } = useDashboard(page !== "team");
+  const { data, error, loading, refreshing, refresh } = useDashboard(
+    page !== "team" && page !== "clients",
+  );
   const team = useTeam(page === "team");
+  const clients = useClients(page === "clients");
   const [query, setQuery] = useState("");
   const [phase, setPhase] = useState("todas");
   const [selected, setSelected] = useState<Work | null>(null);
@@ -405,6 +412,13 @@ export default function App() {
             <Icon name="crew" />
             Equipe
           </button>
+          <button
+            className={page === "clients" ? "selected" : ""}
+            onClick={() => setPage("clients")}
+          >
+            <Icon name="globe" />
+            Clientes e países
+          </button>
           <button className={page === "alerts" ? "selected" : ""} onClick={() => setPage("alerts")}>
             <Icon name="alert" />
             Pendências <span>{data?.alerts.length || 0}</span>
@@ -435,16 +449,32 @@ export default function App() {
                 ? "OBRAS"
                 : page === "team"
                   ? "EQUIPE"
-                  : "PENDÊNCIAS"}
+                  : page === "clients"
+                    ? "CLIENTES E PAÍSES"
+                    : "PENDÊNCIAS"}
           </div>
           <div className="top-actions">
             {page === "team"
               ? team.data && <SourcePill data={team.data} error={team.error} />
-              : data && <SourcePill data={data} error={error} />}
+              : page === "clients"
+                ? clients.data && <SourcePill data={clients.data} error={clients.error} />
+                : data && <SourcePill data={data} error={error} />}
             <button
               className="icon-button"
-              onClick={() => void (page === "team" ? team.refresh() : refresh())}
-              disabled={page === "team" ? team.refreshing : refreshing}
+              onClick={() =>
+                void (page === "team"
+                  ? team.refresh()
+                  : page === "clients"
+                    ? clients.refresh()
+                    : refresh())
+              }
+              disabled={
+                page === "team"
+                  ? team.refreshing
+                  : page === "clients"
+                    ? clients.refreshing
+                    : refreshing
+              }
               title="Atualizar agora"
               aria-label="Atualizar agora"
             >
@@ -462,6 +492,14 @@ export default function App() {
             error={team.error}
             loading={team.loading}
             refresh={() => void team.refresh()}
+            onOpenWork={openTeamWork}
+          />
+        ) : page === "clients" ? (
+          <ClientsPage
+            data={clients.data}
+            error={clients.error}
+            loading={clients.loading}
+            refresh={() => void clients.refresh()}
             onOpenWork={openTeamWork}
           />
         ) : loading && !data ? (

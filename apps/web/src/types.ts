@@ -91,3 +91,37 @@ export type TeamSnapshot = {
   members: TeamMember[];
   tasks: TeamTask[];
 };
+
+export type Client = {
+  id: string;
+  name: string;
+  country: string | null;
+  segments: string[];
+  deals: number;
+  contacts: number;
+  records: number;
+  lastContactAt: string | null;
+  works: Array<{ id: string; number: string | null; name: string; phase: string | null }>;
+};
+export type CountrySummary = {
+  name: string;
+  clients: number;
+  deals: number;
+  contacts: number;
+  works: number;
+};
+export type ClientsSnapshot = {
+  source: "mock" | "clickup";
+  fetchedAt: string;
+  stale: boolean;
+  error: string | null;
+  clients: Client[];
+  countries: CountrySummary[];
+  summary: {
+    totalClients: number;
+    countries: number;
+    withoutCountry: number;
+    records: number;
+    linkedWorks: number;
+  };
+};

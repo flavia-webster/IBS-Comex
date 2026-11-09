@@ -1,4 +1,4 @@
-import type { Dashboard, TeamSnapshot } from "./types";
+import type { ClientsSnapshot, Dashboard, TeamSnapshot } from "./types";
 
 const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
@@ -13,3 +13,4 @@ async function load<T>(path: string, signal?: AbortSignal): Promise<T> {
 
 export const loadDashboard = (signal?: AbortSignal) => load<Dashboard>("/api/dashboard", signal);
 export const loadTeam = (signal?: AbortSignal) => load<TeamSnapshot>("/api/team", signal);
+export const loadClients = (signal?: AbortSignal) => load<ClientsSnapshot>("/api/clients", signal);

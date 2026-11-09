@@ -10,7 +10,8 @@ import { mockSource } from "./mock.js";
 import { normalize } from "./normalize.js";
 import { buildDashboard } from "./dashboard.js";
 import { buildTeamSnapshot } from "./team.js";
-import type { Dashboard, SourceData, TeamSnapshot } from "./types.js";
+import { buildClientsSnapshot } from "./clients.js";
+import type { ClientsSnapshot, Dashboard, SourceData, TeamSnapshot } from "./types.js";
 
 type Loader = () => Promise<SourceData>;
 
@@ -70,6 +71,27 @@ export function createApp(config: Config, loader?: Loader, teamLoader?: Loader) 
   let teamCached: TeamSnapshot | null = null;
   let teamValidUntil = 0;
   let teamInflight: Promise<TeamSnapshot> | null = null;
+  let clientsCached: ClientsSnapshot | null = null;
+  let clientsValidUntil = 0;
+  let clientsInflight: Promise<ClientsSnapshot> | null = null;
+  let workspaceCached: SourceData | null = null;
+  let workspaceValidUntil = 0;
+  let workspaceInflight: Promise<SourceData> | null = null;
+
+  async function workspace(): Promise<SourceData> {
+    if (workspaceCached && Date.now() < workspaceValidUntil) return workspaceCached;
+    if (!workspaceInflight)
+      workspaceInflight = loadTeam()
+        .then((raw) => {
+          workspaceCached = raw;
+          workspaceValidUntil = Date.now() + config.ttl;
+          return raw;
+        })
+        .finally(() => {
+          workspaceInflight = null;
+        });
+    return workspaceInflight;
+  }
 
   async function dashboard(): Promise<Dashboard> {
     if (cached && Date.now() < validUntil) return cached;
@@ -98,7 +120,7 @@ export function createApp(config: Config, loader?: Loader, teamLoader?: Loader) 
   async function team(): Promise<TeamSnapshot> {
     if (teamCached && Date.now() < teamValidUntil) return teamCached;
     if (!teamInflight)
-      teamInflight = loadTeam()
+      teamInflight = workspace()
         .then((raw) => {
           teamCached = buildTeamSnapshot(raw, config.source);
           teamValidUntil = Date.now() + config.ttl;
@@ -119,6 +141,30 @@ export function createApp(config: Config, loader?: Loader, teamLoader?: Loader) 
     return teamInflight;
   }
 
+  async function clients(): Promise<ClientsSnapshot> {
+    if (clientsCached && Date.now() < clientsValidUntil) return clientsCached;
+    if (!clientsInflight)
+      clientsInflight = workspace()
+        .then((raw) => {
+          clientsCached = buildClientsSnapshot(raw, config.source);
+          clientsValidUntil = Date.now() + config.ttl;
+          return clientsCached;
+        })
+        .catch((error: unknown) => {
+          if (clientsCached)
+            return {
+              ...clientsCached,
+              stale: true,
+              error: error instanceof Error ? error.message : "Falha ao atualizar clientes",
+            };
+          throw error;
+        })
+        .finally(() => {
+          clientsInflight = null;
+        });
+    return clientsInflight;
+  }
+
   app.get("/api/dashboard", async (_request, response) => {
     try {
       response.json(await dashboard());
@@ -134,6 +180,15 @@ export function createApp(config: Config, loader?: Loader, teamLoader?: Loader) 
     } catch (error) {
       response.status(503).json({
         error: error instanceof Error ? error.message : "Falha ao carregar equipe",
+      });
+    }
+  });
+  app.get("/api/clients", async (_request, response) => {
+    try {
+      response.json(await clients());
+    } catch (error) {
+      response.status(503).json({
+        error: error instanceof Error ? error.message : "Falha ao carregar clientes",
       });
     }
   });

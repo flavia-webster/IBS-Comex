@@ -72,6 +72,8 @@ describe("API protegida", () => {
     expect(snapshot.tasks[0].spaceName).toBe("CRM");
     expect(snapshot.members[0].name).toBe("Ana");
     await fetch(url, { headers });
+    const clients = await fetch(`http://127.0.0.1:${address.port}/api/clients`, { headers });
+    expect(clients.status).toBe(200);
     expect(loads).toBe(1);
   });
 });
