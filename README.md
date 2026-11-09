@@ -38,7 +38,7 @@ Esta cópia local já tem a conexão real configurada em `apps/api/.env` (arquiv
 - Uma lista `Acompanhamento da Obra` com o registro principal e, em algumas Obras, tarefas de apoio.
 - Atividades dentro da pasta da Obra, com responsável e prazo quando registrados.
 
-O leitor só exibe pastas cujo nome segue o padrão de Obra. A conexão real foi validada neste workspace. Pastas ainda sem tarefas aparecem no cadastro, após as Obras com atividade. O registro principal é identificado pelo número da Obra e pelo campo `Empresa`; as outras tarefas da mesma lista permanecem visíveis como atividades.
+O leitor só exibe pastas cujo nome segue o padrão de Obra. A conexão real foi validada neste workspace. Pastas ainda sem tarefas aparecem no cadastro, após as Obras com atividade. O indicador **Obras com tarefas** conta somente pastas com tarefas visíveis; a lista **Obras** mantém todas as pastas cadastradas. O registro principal é identificado pelo número da Obra e pelo campo `Empresa`; as outras tarefas da mesma lista permanecem visíveis como atividades. Os indicadores de atividades na visão geral contam essas tarefas de apoio dentro das Obras; a página Equipe tem escopo mais amplo.
 
 Campos reconhecidos no registro principal: `Empresa`, `Fase atual`, `Responsável principal`, `Próxima ação`, `Dono da ação`, `Data da próxima ação`, `Data de envio da proforma`, `Retorno da proforma`, `Situação financeira`, `Próximo vencimento` e `Documentos pendentes`. Algumas variações de nome estão mapeadas no normalizador. Na conta IBS, a fase vem normalmente do status da tarefa principal. Campos ausentes permanecem vazios. O painel pode usar a atividade aberta com prazo mais próximo como próxima ação **somente quando esse campo não estiver preenchido**.
 

@@ -26,17 +26,19 @@ const fieldText = (task: ClickUpTask, names: string[]): string | null => {
     const option = item?.type_config?.options?.find(
       (x) => x.id === value || String(x.orderindex) === value,
     );
-    return option?.name || option?.label || value;
+    return (option?.name || option?.label || value).trim() || null;
   }
   if (typeof value === "number") {
     const option = item?.type_config?.options?.find((x) => x.orderindex === value);
-    return option?.name || option?.label || String(value);
+    return (option?.name || option?.label || String(value)).trim() || null;
   }
   if (Array.isArray(value))
     return (
       value
         .map((x) =>
-          typeof x === "string" ? x : String((x as { username?: string }).username || ""),
+          typeof x === "string"
+            ? x.trim()
+            : String((x as { username?: string }).username || "").trim(),
         )
         .filter(Boolean)
         .join(", ") || null
@@ -78,6 +80,7 @@ export function normalize(source: SourceData): Work[] {
   for (const folder of source.folders.filter(isWorkFolder)) {
     works.set(folder.id, {
       id: folder.id,
+      taskCount: 0,
       number: workNumber(folder.name),
       name: folder.name,
       client: null,
@@ -106,6 +109,7 @@ export function normalize(source: SourceData): Work[] {
 
   for (const [id, tasks] of grouped) {
     const work = works.get(id)!;
+    work.taskCount = tasks.length;
     const ranked = tasks
       .filter((task) => /acompanhamento da obra|registro principal/i.test(task.list?.name || ""))
       .map((task) => ({ task, score: primaryScore(task, work.number) }))

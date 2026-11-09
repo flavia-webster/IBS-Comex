@@ -50,12 +50,20 @@ describe("leitor ClickUp", () => {
         return new Response(JSON.stringify({ spaces: [{ id: "a", name: "Obras" }] }), {
           status: 200,
         });
-      return new Response(JSON.stringify({ tasks: [{ id: "outro-espaco", assignees: [] }] }), {
-        status: 200,
-      });
+      if (url.endsWith("/space/b"))
+        return new Response(JSON.stringify({ id: "b", name: "Obras | Pedido ao Embarque" }), {
+          status: 200,
+        });
+      return new Response(
+        JSON.stringify({ tasks: [{ id: "outro-espaco", space: { id: "b" }, assignees: [] }] }),
+        {
+          status: 200,
+        },
+      );
     }) as typeof fetch;
     const data = await new ClickUpReader(config, fakeFetch).loadTeam();
     expect(data.tasks.map((task) => task.id)).toEqual(["outro-espaco"]);
+    expect(data.spaces?.find((space) => space.id === "b")?.name).toBe("Obras | Pedido ao Embarque");
     const taskUrl = urls.find((url) => url.includes("/task?"));
     expect(taskUrl).toBeDefined();
     expect(taskUrl).not.toContain("space_ids");

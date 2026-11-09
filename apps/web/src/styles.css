@@ -589,6 +589,7 @@ a {
   margin: 9px 0 5px;
   font-weight: 750;
   flex: 1;
+  overflow-wrap: anywhere;
 }
 .phase-item b {
   font-size: 16px;
@@ -606,6 +607,7 @@ a {
 }
 .overview-grid .panel {
   padding: 23px 25px;
+  min-width: 0;
 }
 .text-action,
 .panel-footer-link {
@@ -622,7 +624,7 @@ a {
 }
 .compact-work-list button {
   display: grid;
-  grid-template-columns: 44px 1fr auto 16px;
+  grid-template-columns: minmax(104px, max-content) minmax(0, 1fr) auto 16px;
   align-items: center;
   gap: 13px;
   width: 100%;
@@ -639,8 +641,12 @@ a {
 }
 .compact-work-list button > span {
   font-family: Georgia, serif;
-  font-size: 20px;
+  font-size: 18px;
   color: #2c9e8b;
+  font-variant-numeric: tabular-nums;
+}
+.compact-work-list button > div {
+  min-width: 0;
 }
 .compact-work-list strong,
 .compact-work-list small {
@@ -648,6 +654,7 @@ a {
 }
 .compact-work-list strong {
   font-size: 12px;
+  overflow-wrap: anywhere;
 }
 .compact-work-list small {
   font-size: 10px;
@@ -661,7 +668,7 @@ a {
 }
 .alert-row {
   display: grid;
-  grid-template-columns: 8px 1fr auto 16px;
+  grid-template-columns: 8px minmax(0, 1fr) auto 16px;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -687,6 +694,7 @@ a {
 .alert-row strong {
   font-size: 11px;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 .alert-row small {
   font-size: 10px;
@@ -765,11 +773,11 @@ a {
 .work-row {
   display: grid;
   grid-template-columns:
-    52px minmax(150px, 1.3fr) minmax(125px, 1fr) minmax(150px, 1.3fr)
+    108px minmax(150px, 1.3fr) minmax(125px, 1fr) minmax(150px, 1.3fr)
     95px 75px 20px;
   gap: 12px;
   align-items: center;
-  min-width: 800px;
+  min-width: 870px;
 }
 .work-table-head {
   background: #f4f8f6;
@@ -793,8 +801,9 @@ a {
 }
 .work-number {
   font-family: Georgia, serif;
-  font-size: 20px;
+  font-size: 18px;
   color: #279883;
+  font-variant-numeric: tabular-nums;
 }
 .work-name strong,
 .work-name small,
@@ -1244,7 +1253,24 @@ a {
     display: none;
   }
   .alert-row {
-    grid-template-columns: 6px 1fr 16px;
+    grid-template-columns: 6px minmax(0, 1fr) 16px;
+  }
+  .compact-work-list button {
+    grid-template-columns: minmax(104px, max-content) minmax(0, 1fr) 16px;
+  }
+  .compact-work-list button > span {
+    grid-row: 1 / span 2;
+  }
+  .compact-work-list button > div {
+    grid-column: 2;
+  }
+  .compact-work-list button > b {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .compact-work-list button > svg {
+    grid-column: 3;
+    grid-row: 1 / span 2;
   }
   .drawer {
     padding: 20px;

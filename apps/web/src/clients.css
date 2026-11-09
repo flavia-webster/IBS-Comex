@@ -381,6 +381,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
   text-align: left;
   padding: 11px 2px;
   color: #3d6267;

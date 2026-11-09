@@ -103,4 +103,36 @@ describe("leitura IBS", () => {
     });
     expect(works[0]?.activities.map((task) => task.id)).toEqual(["apoio"]);
   });
+  it("distingue pastas vazias de Obras com tarefas e ignora campos em branco", () => {
+    const works = normalize({
+      folders: [
+        { id: "active", name: "Obra 20260245 | Cliente" },
+        { id: "empty", name: "Obra | Prospecção" },
+      ],
+      tasks: [
+        {
+          id: "main",
+          name: "20260245 - Cliente",
+          folder: { id: "active" },
+          list: { id: "list", name: "Acompanhamento da Obra" },
+          status: { status: "em cotação", type: "custom" },
+          custom_fields: [
+            { name: "Empresa", value: " " },
+            { name: "Fase atual", value: " " },
+          ],
+        },
+      ],
+    });
+    const dashboard = buildDashboard(works, "clickup", new Date("2026-11-09T12:00:00Z"));
+    expect(dashboard.summary).toMatchObject({
+      totalWorks: 2,
+      worksWithTasks: 1,
+      emptyFolders: 1,
+    });
+    expect(works.find((work) => work.id === "active")).toMatchObject({
+      taskCount: 1,
+      client: null,
+      phase: "Em cotação",
+    });
+  });
 });

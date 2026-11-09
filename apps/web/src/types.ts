@@ -13,6 +13,7 @@ export type Activity = {
 };
 export type Work = {
   id: string;
+  taskCount: number;
   number: string | null;
   name: string;
   client: string | null;
@@ -52,6 +53,8 @@ export type Dashboard = {
   alerts: Alert[];
   summary: {
     totalWorks: number;
+    worksWithTasks: number;
+    emptyFolders: number;
     openActivities: number;
     overdueActivities: number;
     unassignedActivities: number;

@@ -254,7 +254,7 @@
 }
 .team-work-list button {
   display: grid;
-  grid-template-columns: 38px 1fr auto;
+  grid-template-columns: minmax(90px, max-content) minmax(0, 1fr) auto;
   gap: 9px;
   align-items: center;
   width: 100%;
@@ -272,6 +272,11 @@
   font-family: Georgia, serif;
   color: #299d87;
   font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.team-work-list button > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .team-work-list strong,
 .team-work-list small {
@@ -481,6 +486,15 @@
   }
 }
 @media (max-width: 650px) {
+  .team-work-list button {
+    grid-template-columns: minmax(90px, max-content) minmax(0, 1fr);
+  }
+  .team-work-index {
+    grid-row: 1 / span 2;
+  }
+  .team-work-date {
+    grid-column: 2;
+  }
   .team-content {
     padding-top: 15px;
   }

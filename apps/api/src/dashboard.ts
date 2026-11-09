@@ -105,6 +105,8 @@ export function buildDashboard(
     alerts,
     summary: {
       totalWorks: works.length,
+      worksWithTasks: works.filter((work) => work.taskCount > 0).length,
+      emptyFolders: works.filter((work) => work.taskCount === 0).length,
       openActivities,
       overdueActivities,
       unassignedActivities,

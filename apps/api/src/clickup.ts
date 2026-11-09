@@ -1,5 +1,5 @@
 import type { Config } from "./config.js";
-import type { ClickUpFolder, ClickUpTask, SourceData } from "./types.js";
+import type { ClickUpFolder, ClickUpSpace, ClickUpTask, SourceData } from "./types.js";
 
 const API = "https://api.clickup.com/api/v2";
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -82,6 +82,29 @@ export class ClickUpReader {
       ),
       this.readTasks(),
     ]);
-    return { folders: foldersResponse.folders || [], spaces: spacesResponse.spaces || [], tasks };
+    const spaces = spacesResponse.spaces || [];
+    const known = new Set(spaces.map((space) => space.id));
+    const missingIds = [
+      ...new Set(
+        tasks
+          .filter((task) => task.space?.id && !task.space.name && !known.has(task.space.id))
+          .map((task) => task.space!.id),
+      ),
+    ];
+    const extra = await Promise.all(
+      missingIds.map(async (id) => {
+        try {
+          const space = await this.get<ClickUpSpace>(`/space/${id}`);
+          return space.name ? { id, name: space.name } : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    return {
+      folders: foldersResponse.folders || [],
+      spaces: [...spaces, ...extra.filter((space): space is ClickUpSpace => space !== null)],
+      tasks,
+    };
   }
 }

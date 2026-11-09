@@ -168,6 +168,10 @@ function SourcePill({
 }
 
 function PhaseFlow({ data, onPhase }: { data: Dashboard; onPhase: (phase: string) => void }) {
+  const unphasedWithTasks = Math.max(
+    0,
+    (data.summary.phaseCounts["Sem fase"] || 0) - data.summary.emptyFolders,
+  );
   return (
     <section className="panel phase-panel">
       <div className="section-heading">
@@ -190,11 +194,14 @@ function PhaseFlow({ data, onPhase }: { data: Dashboard; onPhase: (phase: string
           </button>
         ))}
       </div>
-      {data.summary.phaseCounts["Sem fase"] ? (
+      {data.summary.emptyFolders > 0 && (
         <p className="phase-note">
-          {data.summary.phaseCounts["Sem fase"]} Obra(s) ainda sem fase cadastrada.
+          {data.summary.emptyFolders} pastas ainda sem tarefas visíveis no ClickUp.
         </p>
-      ) : null}
+      )}
+      {unphasedWithTasks > 0 && (
+        <p className="phase-note">{unphasedWithTasks} Obras com tarefas e sem fase definida.</p>
+      )}
     </section>
   );
 }
@@ -209,7 +216,7 @@ function WorkRow({ work, onOpen }: { work: Work; onOpen: (work: Work) => void })
         <small>{work.name}</small>
       </div>
       <div className="work-phase">
-        <span>{label(work.phase)}</span>
+        <span>{work.taskCount ? label(work.phase) : "Sem tarefas visíveis"}</span>
       </div>
       <div className="work-action">
         <strong>{label(work.nextAction)}</strong>
@@ -264,7 +271,9 @@ function WorkDetail({ work, onClose }: { work: Work; onClose: () => void }) {
             ×
           </button>
         </div>
-        <div className="detail-phase">{label(work.phase)}</div>
+        <div className="detail-phase">
+          {work.taskCount ? label(work.phase) : "Sem tarefas visíveis"}
+        </div>
         <div className="detail-grid">
           <div>
             <small>CLIENTE</small>
@@ -560,8 +569,8 @@ export default function App() {
                   <span className="art-coordinate top">26°42' S</span>
                   <span className="art-coordinate bottom">48°35' W</span>
                   <div className="art-center">
-                    <small>EM CURSO</small>
-                    <strong>{data.summary.totalWorks}</strong>
+                    <small>COM TAREFAS</small>
+                    <strong>{data.summary.worksWithTasks}</strong>
                     <span>OBRAS</span>
                   </div>
                 </div>
@@ -582,27 +591,27 @@ export default function App() {
               )}
               <div className="stats-grid">
                 <Stat
-                  label="OBRAS NA CARTEIRA"
-                  value={data.summary.totalWorks}
-                  hint="histórico contínuo por Obra"
+                  label="OBRAS COM TAREFAS"
+                  value={data.summary.worksWithTasks}
+                  hint={`de ${data.summary.totalWorks} pastas cadastradas`}
                   accent="blue"
                 />
                 <Stat
                   label="ATIVIDADES ABERTAS"
                   value={data.summary.openActivities}
-                  hint="execução operacional"
+                  hint="tarefas de apoio nas Obras"
                   accent="teal"
                 />
                 <Stat
-                  label="PRAZOS VENCIDOS"
+                  label="ATIVIDADES VENCIDAS"
                   value={data.summary.overdueActivities}
-                  hint="pedem revisão imediata"
+                  hint="tarefas de apoio nas Obras"
                   accent="coral"
                 />
                 <Stat
                   label="SEM RESPONSÁVEL"
                   value={data.summary.unassignedActivities}
-                  hint="cadastro a corrigir"
+                  hint="tarefas de apoio nas Obras"
                   accent="amber"
                 />
               </div>
