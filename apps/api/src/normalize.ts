@@ -1,5 +1,6 @@
 import type { Activity, ClickUpField, ClickUpTask, SourceData, Work } from "./types.js";
 import {
+  clientKey,
   isTaskDone,
   isWorkFolder,
   rootFolderId,
@@ -84,6 +85,7 @@ export function normalize(source: SourceData): Work[] {
       number: workNumber(folder.name),
       name: folder.name,
       client: null,
+      clientId: null,
       phase: null,
       primaryOwner: null,
       nextAction: null,
@@ -118,6 +120,7 @@ export function normalize(source: SourceData): Work[] {
     if (main) {
       work.number ||= main.name.match(/^\s*(\d{3,})\b/)?.[1] || null;
       work.client = fieldText(main, ["Empresa"]);
+      work.clientId = work.client ? clientKey(work.client) || null : null;
       const rawPhase = taskStatus(main);
       work.phase =
         fieldText(main, ["Fase atual", "Fase da Obra", "Fase"]) ||

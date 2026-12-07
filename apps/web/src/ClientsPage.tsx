@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import type { Client, ClientsSnapshot } from "./types";
+import { updatedAt } from "./format";
 import "./clients.css";
 
 type Props = {
@@ -8,7 +9,12 @@ type Props = {
   loading: boolean;
   refresh: () => void;
   onOpenWork: (id: string) => void;
+  /** Cliente a abrir ao chegar pela ficha de uma Obra (caminho Obra -> cliente). */
+  focusClientId?: string | null;
+  onFocusHandled?: () => void;
 };
+
+const worksLabel = (count: number) => (count === 1 ? "1 Obra" : `${count} Obras`);
 
 const formatDate = (value: string | null) =>
   value
@@ -35,22 +41,50 @@ function downloadCsv(filename: string, headers: string[], rows: Array<Array<stri
   window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
-export default function ClientsPage({ data, error, loading, refresh, onOpenWork }: Props) {
+export default function ClientsPage({
+  data,
+  error,
+  loading,
+  refresh,
+  onOpenWork,
+  focusClientId,
+  onFocusHandled,
+}: Props) {
   const [country, setCountry] = useState("all");
   const [query, setQuery] = useState("");
+  const [onlyWithWorks, setOnlyWithWorks] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showAllCountries, setShowAllCountries] = useState(false);
   const clients = useMemo(
     () =>
       (data?.clients || []).filter((client) => {
+        if (onlyWithWorks && !client.works.length) return false;
         if (country === "unknown" && client.country) return false;
         if (country !== "all" && country !== "unknown" && client.country !== country) return false;
-        const text = `${client.name} ${client.country || ""} ${client.segments.join(" ")}`;
+        const text = `${client.name} ${client.country || ""} ${client.segments.join(" ")} ${client.works
+          .map((work) => `${work.number || ""} ${work.name}`)
+          .join(" ")}`;
         return text.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"));
       }),
-    [data, country, query],
+    [data, country, query, onlyWithWorks],
   );
-  const selected = clients.find((client) => client.id === selectedId) || null;
+
+  // Chegando pela ficha de uma Obra: limpa os filtros, abre o cliente e leva a tela até ele.
+  useEffect(() => {
+    if (!focusClientId || !data) return;
+    setCountry("all");
+    setQuery("");
+    setOnlyWithWorks(false);
+    setSelectedId(focusClientId);
+    onFocusHandled?.();
+    window.setTimeout(
+      () =>
+        document
+          .getElementById(`client-${focusClientId}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      50,
+    );
+  }, [focusClientId, data, onFocusHandled]);
   const ranked = showAllCountries ? data?.countries || [] : data?.countries.slice(0, 10) || [];
   const maxCount = data?.countries[0]?.clients || 1;
   const totalWithCountry = (data?.summary.totalClients || 0) - (data?.summary.withoutCountry || 0);
@@ -130,7 +164,7 @@ export default function ClientsPage({ data, error, loading, refresh, onOpenWork 
             para sua planilha.
           </p>
           <small>
-            ATUALIZADO {formatDate(data.fetchedAt).toUpperCase()} · REFRESH AUTOMÁTICO / 60 S
+            ÚLTIMA ATUALIZAÇÃO {updatedAt(data.fetchedAt).toUpperCase()} · REFRESH AUTOMÁTICO / 60 S
           </small>
         </div>
         <div className="clients-hero-number" aria-hidden="true">
@@ -235,10 +269,19 @@ export default function ClientsPage({ data, error, loading, refresh, onOpenWork 
             <b>{data.summary.withoutCountry}</b>
             <span>empresas sem país; fora do ranking geográfico</span>
           </div>
+          <div>
+            <b>{data.summary.outsideCrm}</b>
+            <span>empresas com Obra que ainda não estão no CRM</span>
+          </div>
+          <div>
+            <b>{data.summary.worksWithoutClient}</b>
+            <span>Obras sem o campo Empresa preenchido; sem cliente vinculado</span>
+          </div>
           <p>
             País e empresa vêm dos campos do CRM. Negociações e contatos da mesma empresa são
-            reunidos em uma linha. Obras são ligadas apenas quando o campo Empresa corresponde ao
-            cadastro.
+            reunidos em uma linha. A Obra é ligada ao cliente pelo campo Empresa da tarefa principal
+            (sem diferenciar acento, maiúscula ou pontuação). Clique em um cliente para ver as Obras
+            dele; na ficha de uma Obra, clique no cliente para voltar aqui.
           </p>
         </section>
       </div>
@@ -256,9 +299,17 @@ export default function ClientsPage({ data, error, loading, refresh, onOpenWork 
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar empresa, país ou segmento"
+            placeholder="Buscar empresa, país, segmento ou nº da Obra"
             aria-label="Buscar clientes"
           />
+          <label className="clients-toggle">
+            <input
+              type="checkbox"
+              checked={onlyWithWorks}
+              onChange={(event) => setOnlyWithWorks(event.target.checked)}
+            />
+            Só com Obras
+          </label>
           <select
             value={country}
             onChange={(event) => setCountry(event.target.value)}
@@ -286,25 +337,38 @@ export default function ClientsPage({ data, error, loading, refresh, onOpenWork 
             <span>OBRAS</span>
             <span>ÚLTIMO CONTATO</span>
           </div>
-          {clients.map((client) => (
-            <button
-              className={`clients-row ${selectedId === client.id ? "active" : ""}`}
-              key={client.id}
-              aria-expanded={selectedId === client.id}
-              onClick={() => setSelectedId(selectedId === client.id ? null : client.id)}
-            >
-              <strong>{client.name}</strong>
-              <span>{client.country || "Não informado"}</span>
-              <span>{client.segments.join(", ") || "—"}</span>
-              <span>{client.deals}</span>
-              <span>{client.contacts}</span>
-              <span>{client.works.length}</span>
-              <span>{formatDate(client.lastContactAt)}</span>
-            </button>
-          ))}
+          {clients.map((client) => {
+            const open = selectedId === client.id;
+            return (
+              <Fragment key={client.id}>
+                <button
+                  id={`client-${client.id}`}
+                  className={`clients-row ${open ? "active" : ""}`}
+                  aria-expanded={open}
+                  onClick={() => setSelectedId(open ? null : client.id)}
+                >
+                  <strong className="cell-name">
+                    <i aria-hidden="true">{open ? "▾" : "▸"}</i>
+                    {client.name}
+                    {!client.inCrm && <em className="crm-missing">FORA DO CRM</em>}
+                  </strong>
+                  <span className="cell-country">{client.country || "Não informado"}</span>
+                  <span className="cell-segment">{client.segments.join(", ") || "—"}</span>
+                  <span className="cell-number">{client.deals}</span>
+                  <span className="cell-number">{client.contacts}</span>
+                  <span className="cell-works">
+                    <b className={client.works.length ? "works-badge" : "works-badge empty"}>
+                      {worksLabel(client.works.length)}
+                    </b>
+                  </span>
+                  <span className="cell-date">{formatDate(client.lastContactAt)}</span>
+                </button>
+                {open && <ClientDetail client={client} onOpenWork={onOpenWork} />}
+              </Fragment>
+            );
+          })}
         </div>
         {!clients.length && <p className="team-empty">Nenhuma empresa corresponde aos filtros.</p>}
-        {selected && <ClientDetail client={selected} onOpenWork={onOpenWork} />}
       </section>
       <footer className="footer">
         <span>
@@ -341,21 +405,33 @@ function ClientDetail({
           <b>{client.contacts}</b> contatos
         </span>
         <span>
-          <b>{client.works.length}</b> Obras vinculadas
+          <b>{client.works.length}</b>{" "}
+          {client.works.length === 1 ? "Obra vinculada" : "Obras vinculadas"}
         </span>
       </div>
-      {client.works.length > 0 && (
-        <div className="client-detail-works">
-          <h4>Obras vinculadas</h4>
-          {client.works.map((work) => (
+      {!client.inCrm && (
+        <p className="client-detail-warning">
+          Esta empresa aparece no campo Empresa de Obra(s), mas não tem negociação nem contato no
+          CRM. Vale cadastrar no CRM com o mesmo nome.
+        </p>
+      )}
+      <div className="client-detail-works">
+        <h4>Obras vinculadas</h4>
+        {client.works.length ? (
+          client.works.map((work) => (
             <button key={work.id} onClick={() => onOpenWork(work.id)}>
               <strong>{work.number || "—"}</strong>
               <span>{work.name}</span>
-              <small>{work.phase || "Sem fase"} ↗</small>
+              <small>{work.phase || "Sem fase"} · abrir Obra ↗</small>
             </button>
-          ))}
-        </div>
-      )}
+          ))
+        ) : (
+          <p className="client-detail-empty">
+            Nenhuma Obra vinculada. A ligação acontece quando o campo Empresa da Obra tem o mesmo
+            nome deste cliente.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

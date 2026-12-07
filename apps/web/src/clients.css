@@ -428,3 +428,120 @@
     padding: 19px;
   }
 }
+
+/* Cliente -> Obras: ficha aberta logo abaixo da linha */
+.clients-row {
+  cursor: pointer;
+}
+.clients-row .cell-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.clients-row .cell-name i {
+  font-style: normal;
+  color: #42bda4;
+  width: 10px;
+}
+.crm-missing {
+  font-style: normal;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.06em;
+  color: #9a6a24;
+  background: #fff4df;
+  padding: 3px 6px;
+  border-radius: 3px;
+}
+.works-badge {
+  display: inline-block;
+  background: #e4f5ef;
+  color: #167b69;
+  border-radius: 3px;
+  padding: 4px 7px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.works-badge.empty {
+  background: #f1f4f3;
+  color: #9db0ae;
+  font-weight: 600;
+}
+.clients-table-head,
+.clients-row {
+  grid-template-columns:
+    minmax(170px, 1.5fr) minmax(105px, 1fr) minmax(120px, 1.2fr)
+    78px 65px 72px 93px;
+}
+.clients-table-scroll .client-detail {
+  margin: 0;
+  border-bottom: 1px solid #dbe9e3;
+  position: sticky;
+  left: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.client-detail-warning {
+  margin-top: 14px !important;
+  background: #fff4df;
+  color: #7d5b25 !important;
+  padding: 10px 12px;
+}
+.client-detail-empty {
+  margin-top: 6px !important;
+}
+.clients-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #52767a;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (max-width: 700px) {
+  .clients-table-scroll {
+    max-height: none;
+  }
+  .clients-table-head {
+    display: none;
+  }
+  .clients-row {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name works"
+      "country country";
+    row-gap: 6px;
+    padding: 14px 12px;
+  }
+  .clients-row .cell-name {
+    grid-area: name;
+  }
+  .clients-row .cell-works {
+    grid-area: works;
+  }
+  .clients-row .cell-country {
+    grid-area: country;
+    color: #7c9896;
+    font-size: 10px;
+    padding-left: 17px;
+  }
+  .clients-row .cell-segment,
+  .clients-row .cell-number,
+  .clients-row .cell-date {
+    display: none;
+  }
+  .clients-table-scroll .client-detail {
+    position: static;
+    padding: 18px 14px;
+  }
+  .client-detail h3 {
+    font-size: 22px;
+  }
+  .client-detail-works small {
+    margin-left: 77px;
+  }
+}

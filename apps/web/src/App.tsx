@@ -5,6 +5,7 @@ import { useTeam } from "./useTeam";
 import ClientsPage from "./ClientsPage";
 import { useClients } from "./useClients";
 import type { Alert, Dashboard, Work } from "./types";
+import { updatedAt } from "./format";
 
 type Page = "overview" | "works" | "alerts" | "team" | "clients";
 const phases = [
@@ -29,14 +30,6 @@ const date = (value: string | null) =>
         year: "numeric",
       }).format(new Date(value))
     : "Sem prazo";
-const time = (value: string | null) =>
-  value
-    ? new Intl.DateTimeFormat("pt-BR", {
-        timeZone: "America/Sao_Paulo",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date(value))
-    : "—";
 const count = (value: number) => new Intl.NumberFormat("pt-BR").format(value);
 const label = (value: string | null) => value || "Não informado";
 const iconPaths: Record<string, string> = {
@@ -151,19 +144,28 @@ function SourcePill({
   data,
   error,
 }: {
-  data: Pick<Dashboard, "source" | "stale">;
+  data: Pick<Dashboard, "source" | "stale" | "fetchedAt">;
   error: string | null;
 }) {
   const stale = data.stale || Boolean(error);
   return (
-    <span className={`source-pill ${stale ? "stale" : data.source === "mock" ? "demo" : "live"}`}>
-      <i />
-      {stale
-        ? "DADOS DESATUALIZADOS"
-        : data.source === "mock"
-          ? "MODO DEMONSTRAÇÃO"
-          : "CLICKUP CONECTADO"}
-    </span>
+    <>
+      <span
+        className="updated-stamp"
+        title="Data e hora da última leitura do ClickUp (horário de Brasília)"
+      >
+        <small>ÚLTIMA ATUALIZAÇÃO</small>
+        <time dateTime={data.fetchedAt}>{updatedAt(data.fetchedAt)}</time>
+      </span>
+      <span className={`source-pill ${stale ? "stale" : data.source === "mock" ? "demo" : "live"}`}>
+        <i />
+        {stale
+          ? "DADOS DESATUALIZADOS"
+          : data.source === "mock"
+            ? "MODO DEMONSTRAÇÃO"
+            : "CLICKUP CONECTADO"}
+      </span>
+    </>
   );
 }
 
@@ -251,7 +253,19 @@ function AlertRow({
   );
 }
 
-function WorkDetail({ work, onClose }: { work: Work; onClose: () => void }) {
+function WorkDetail({
+  work,
+  sameClient,
+  onClose,
+  onOpenWork,
+  onOpenClient,
+}: {
+  work: Work;
+  sameClient: Work[];
+  onClose: () => void;
+  onOpenWork: (work: Work) => void;
+  onOpenClient: (clientId: string) => void;
+}) {
   const open = work.activities.filter((activity) => !activity.done);
   return (
     <div className="drawer-backdrop" onMouseDown={onClose}>
@@ -277,7 +291,17 @@ function WorkDetail({ work, onClose }: { work: Work; onClose: () => void }) {
         <div className="detail-grid">
           <div>
             <small>CLIENTE</small>
-            <strong>{label(work.client)}</strong>
+            {work.clientId ? (
+              <button
+                className="detail-client-link"
+                onClick={() => onOpenClient(work.clientId!)}
+                title="Abrir a ficha do cliente com todas as Obras vinculadas"
+              >
+                {work.client} ↗
+              </button>
+            ) : (
+              <strong>{label(work.client)}</strong>
+            )}
           </div>
           <div>
             <small>RESPONSÁVEL PRINCIPAL</small>
@@ -308,6 +332,26 @@ function WorkDetail({ work, onClose }: { work: Work; onClose: () => void }) {
             <strong>{date(work.proformaSentAt)}</strong>
           </div>
         </div>
+        {work.clientId && (
+          <div className="drawer-section">
+            <h3>
+              Obras deste cliente <span>{sameClient.length + 1}</span>
+            </h3>
+            {sameClient.length ? (
+              <div className="related-works">
+                {sameClient.map((item) => (
+                  <button key={item.id} onClick={() => onOpenWork(item)}>
+                    <strong>{item.number || "—"}</strong>
+                    <span>{item.name}</span>
+                    <small>{item.taskCount ? label(item.phase) : "Sem tarefas"} ↗</small>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p>Esta é a única Obra vinculada a {work.client}.</p>
+            )}
+          </div>
+        )}
         <div className="drawer-section">
           <h3>
             Documentos pendentes <span>{work.documentsPending.length}</span>
@@ -391,6 +435,21 @@ export default function App() {
     if (work) setSelected(work);
     else setPage("works");
   };
+  const [focusClientId, setFocusClientId] = useState<string | null>(null);
+  const openClient = (clientId: string) => {
+    setSelected(null);
+    setFocusClientId(clientId);
+    setPage("clients");
+  };
+  const sameClient = useMemo(
+    () =>
+      selected?.clientId
+        ? (data?.works || []).filter(
+            (work) => work.clientId === selected.clientId && work.id !== selected.id,
+          )
+        : [],
+    [data, selected],
+  );
 
   return (
     <div className={`app-shell ${tv ? "tv-mode" : ""}`}>
@@ -510,6 +569,8 @@ export default function App() {
             loading={clients.loading}
             refresh={() => void clients.refresh()}
             onOpenWork={openTeamWork}
+            focusClientId={focusClientId}
+            onFocusHandled={() => setFocusClientId(null)}
           />
         ) : loading && !data ? (
           <div className="load-state">
@@ -556,9 +617,7 @@ export default function App() {
                     mesmo lugar.
                   </p>
                   <div className="hero-meta">
-                    <span>
-                      ATUALIZADO {date(data.fetchedAt).toUpperCase()} ÀS {time(data.fetchedAt)}
-                    </span>
+                    <span>ÚLTIMA ATUALIZAÇÃO {updatedAt(data.fetchedAt).toUpperCase()}</span>
                     <span>REFRESH AUTOMÁTICO / 60 S</span>
                   </div>
                 </div>
@@ -770,7 +829,15 @@ export default function App() {
           </>
         )}
       </main>
-      {selected && <WorkDetail work={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <WorkDetail
+          work={selected}
+          sameClient={sameClient}
+          onClose={() => setSelected(null)}
+          onOpenWork={openWork}
+          onOpenClient={openClient}
+        />
+      )}
     </div>
   );
 }

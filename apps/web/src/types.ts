@@ -17,6 +17,7 @@ export type Work = {
   number: string | null;
   name: string;
   client: string | null;
+  clientId: string | null;
   phase: string | null;
   primaryOwner: string | null;
   nextAction: string | null;
@@ -104,6 +105,7 @@ export type Client = {
   contacts: number;
   records: number;
   lastContactAt: string | null;
+  inCrm: boolean;
   works: Array<{ id: string; number: string | null; name: string; phase: string | null }>;
 };
 export type CountrySummary = {
@@ -126,5 +128,7 @@ export type ClientsSnapshot = {
     withoutCountry: number;
     records: number;
     linkedWorks: number;
+    outsideCrm: number;
+    worksWithoutClient: number;
   };
 };

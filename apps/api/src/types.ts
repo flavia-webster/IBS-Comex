@@ -73,6 +73,8 @@ export type Client = {
   contacts: number;
   records: number;
   lastContactAt: string | null;
+  /** false quando a empresa aparece só no campo Empresa de uma Obra, sem cadastro no CRM. */
+  inCrm: boolean;
   works: Array<{ id: string; number: string | null; name: string; phase: string | null }>;
 };
 export type CountrySummary = {
@@ -95,6 +97,8 @@ export type ClientsSnapshot = {
     withoutCountry: number;
     records: number;
     linkedWorks: number;
+    outsideCrm: number;
+    worksWithoutClient: number;
   };
 };
 export type Activity = {
@@ -116,6 +120,7 @@ export type Work = {
   number: string | null;
   name: string;
   client: string | null;
+  clientId: string | null;
   phase: string | null;
   primaryOwner: string | null;
   nextAction: string | null;

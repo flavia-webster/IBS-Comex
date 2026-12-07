@@ -1276,3 +1276,104 @@ a {
     padding: 20px;
   }
 }
+
+/* Última atualização (todas as telas) */
+.updated-stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+  color: #1c3f49;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.updated-stamp small {
+  color: #8aa19f;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+}
+/* Obra -> cliente */
+.detail-client-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #188a77;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.detail-client-link:hover {
+  color: #0f6656;
+}
+.related-works button {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #e3ece9;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 2px;
+  text-align: left;
+  color: #3d6267;
+  font-size: 11px;
+  cursor: pointer;
+}
+.related-works button:hover {
+  color: #198d77;
+}
+.related-works strong {
+  color: #208d77;
+  min-width: 65px;
+}
+.related-works small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+@media (max-width: 650px) {
+  .updated-stamp {
+    font-size: 9px;
+  }
+  .updated-stamp small {
+    font-size: 7px;
+  }
+  .topbar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .top-actions {
+    margin-left: auto;
+  }
+}
+@media (max-width: 650px) {
+  /* Menu do celular: só ícones; textos e rodapé da lateral saem para caber em 375 px. */
+  .side-label,
+  .sidebar-foot,
+  .brand > div:last-child {
+    display: none;
+  }
+  .sidebar nav {
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .clients-toggle input {
+    width: auto;
+    flex: none;
+  }
+}
+.clients-toggle input {
+  width: auto;
+  flex: none;
+  margin: 0;
+}
+@media (max-width: 650px) {
+  .footer {
+    flex-wrap: wrap;
+  }
+}

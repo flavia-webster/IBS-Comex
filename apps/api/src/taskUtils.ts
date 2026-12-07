@@ -56,3 +56,12 @@ export const isWorkFolder = (folder: ClickUpFolder): boolean =>
 
 export const workNumber = (name: string): string | null =>
   name.match(/^obra\s*(?:\|\s*)?#?(\d{2,})\b/i)?.[1] || null;
+
+/** Chave única de cliente: mesma regra no CRM e nas Obras (sem acento, caixa ou pontuação). */
+export const clientKey = (value: string): string =>
+  value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLocaleLowerCase("pt-BR")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();

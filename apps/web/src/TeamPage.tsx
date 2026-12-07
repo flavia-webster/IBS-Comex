@@ -1,3 +1,4 @@
+import { updatedAt } from "./format";
 import { useEffect, useMemo, useState } from "react";
 import type { TeamSnapshot, TeamTask } from "./types";
 import "./team.css";
@@ -132,7 +133,7 @@ export default function TeamPage({ data, error, loading, refresh, onOpenWork }: 
             que precisa sair primeiro.
           </p>
           <small>
-            ATUALIZADO {formatDate(data.fetchedAt).toUpperCase()} · REFRESH AUTOMÁTICO / 60 S
+            ÚLTIMA ATUALIZAÇÃO {updatedAt(data.fetchedAt).toUpperCase()} · REFRESH AUTOMÁTICO / 60 S
           </small>
         </div>
         <div className="team-hero-figure" aria-hidden="true">

@@ -1,14 +1,6 @@
 import { normalize } from "./normalize.js";
-import { toIso } from "./taskUtils.js";
+import { clientKey as fold, toIso } from "./taskUtils.js";
 import type { Client, ClientsSnapshot, ClickUpTask, CountrySummary, SourceData } from "./types.js";
-
-const fold = (value: string) =>
-  value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("pt-BR")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
 
 const countryNames: Record<string, string> = {
   argentina: "Argentina",
@@ -81,6 +73,7 @@ export function buildClientsSnapshot(
       contacts: 0,
       records: 0,
       lastContactAt: null,
+      inCrm: true,
       works: [],
     };
     client.records++;
@@ -114,17 +107,39 @@ export function buildClientsSnapshot(
     );
   }
 
+  // Vínculo Obra -> cliente pela mesma chave usada no CRM. Empresa de Obra sem cadastro no CRM
+  // também entra na lista (inCrm: false), para nenhuma Obra ficar sem cliente visível.
+  let worksWithoutClient = 0;
   for (const work of normalize(data)) {
-    if (!work.client) continue;
-    const client = clients.get(fold(work.client));
-    if (client)
-      client.works.push({
-        id: work.id,
-        number: work.number,
-        name: work.name,
-        phase: work.phase,
-      });
+    if (!work.client || !work.clientId) {
+      worksWithoutClient++;
+      continue;
+    }
+    let client = clients.get(work.clientId);
+    if (!client) {
+      client = {
+        id: work.clientId,
+        name: work.client,
+        country: null,
+        segments: [],
+        deals: 0,
+        contacts: 0,
+        records: 0,
+        lastContactAt: null,
+        inCrm: false,
+        works: [],
+      };
+      clients.set(client.id, client);
+    }
+    client.works.push({
+      id: work.id,
+      number: work.number,
+      name: work.name,
+      phase: work.phase,
+    });
   }
+  for (const client of clients.values())
+    client.works.sort((a, b) => (b.number || "").localeCompare(a.number || ""));
 
   const countryMap = new Map<string, CountrySummary>();
   for (const client of clients.values()) {
@@ -143,6 +158,7 @@ export function buildClientsSnapshot(
     countryMap.set(country.name, country);
   }
   const sortedClients = [...clients.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  const crmClients = sortedClients.filter((client) => client.inCrm);
   return {
     source,
     fetchedAt: now.toISOString(),
@@ -153,11 +169,13 @@ export function buildClientsSnapshot(
       (a, b) => b.clients - a.clients || a.name.localeCompare(b.name, "pt-BR"),
     ),
     summary: {
-      totalClients: sortedClients.length,
+      totalClients: crmClients.length,
       countries: countryMap.size,
-      withoutCountry: sortedClients.filter((client) => !client.country).length,
-      records: sortedClients.reduce((sum, client) => sum + client.records, 0),
+      withoutCountry: crmClients.filter((client) => !client.country).length,
+      records: crmClients.reduce((sum, client) => sum + client.records, 0),
       linkedWorks: sortedClients.reduce((sum, client) => sum + client.works.length, 0),
+      outsideCrm: sortedClients.length - crmClients.length,
+      worksWithoutClient,
     },
   };
 }
