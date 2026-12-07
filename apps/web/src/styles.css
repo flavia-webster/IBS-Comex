@@ -1249,6 +1249,9 @@ a {
     display: block;
     line-height: 2;
   }
+  .footer > span {
+    display: block;
+  }
   .alert-date {
     display: none;
   }

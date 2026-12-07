@@ -16,3 +16,23 @@ export function updatedAt(value: string | null | undefined): string {
   const get = (type: string) => parts.find((part) => part.type === type)?.value || "";
   return `${get("day")}/${get("month")}/${get("year")} às ${get("hour")}:${get("minute")}`;
 }
+
+/** Gera um CSV (separador ";", com BOM para o Excel) e baixa no navegador. */
+export function downloadCsv(
+  filename: string,
+  headers: string[],
+  rows: Array<Array<string | number>>,
+) {
+  const cell = (value: string | number) => {
+    const raw = String(value);
+    const safe = /^[=+@\-\t\r]/.test(raw.trimStart()) ? `'${raw}` : raw;
+    return `"${safe.replaceAll('"', '""')}"`;
+  };
+  const csv = [headers, ...rows].map((row) => row.map(cell).join(";")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["﻿", csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}

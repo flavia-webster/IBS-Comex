@@ -4,10 +4,11 @@ import TeamPage from "./TeamPage";
 import { useTeam } from "./useTeam";
 import ClientsPage from "./ClientsPage";
 import { useClients } from "./useClients";
+import LinksPage from "./LinksPage";
 import type { Alert, Dashboard, Work } from "./types";
 import { updatedAt } from "./format";
 
-type Page = "overview" | "works" | "alerts" | "team" | "clients";
+type Page = "overview" | "works" | "alerts" | "team" | "clients" | "links";
 const phases = [
   "Cotação inicial",
   "Em cotação",
@@ -42,6 +43,7 @@ const iconPaths: Record<string, string> = {
   sync: "M20 7V3h-4M4 17v4h4M20 7a8 8 0 0 0-14-2M4 17a8 8 0 0 0 14 2",
   expand: "M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5",
   arrow: "M5 12h14m-6-6 6 6-6 6",
+  link: "M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5",
   search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm6-2 4 4",
 };
 function Icon({ name, size = 18 }: { name: keyof typeof iconPaths; size?: number }) {
@@ -407,7 +409,7 @@ export default function App() {
     page !== "team" && page !== "clients",
   );
   const team = useTeam(page === "team");
-  const clients = useClients(page === "clients");
+  const clients = useClients(page === "clients" || page === "links");
   const [query, setQuery] = useState("");
   const [phase, setPhase] = useState("todas");
   const [selected, setSelected] = useState<Work | null>(null);
@@ -487,6 +489,10 @@ export default function App() {
             <Icon name="globe" />
             Clientes e países
           </button>
+          <button className={page === "links" ? "selected" : ""} onClick={() => setPage("links")}>
+            <Icon name="link" />
+            Clientes × Obras
+          </button>
           <button className={page === "alerts" ? "selected" : ""} onClick={() => setPage("alerts")}>
             <Icon name="alert" />
             Pendências <span>{data?.alerts.length || 0}</span>
@@ -519,7 +525,9 @@ export default function App() {
                   ? "EQUIPE"
                   : page === "clients"
                     ? "CLIENTES E PAÍSES"
-                    : "PENDÊNCIAS"}
+                    : page === "links"
+                      ? "CLIENTES × OBRAS"
+                      : "PENDÊNCIAS"}
           </div>
           <div className="top-actions">
             {page === "team"
@@ -534,7 +542,9 @@ export default function App() {
                   ? team.refresh()
                   : page === "clients"
                     ? clients.refresh()
-                    : refresh())
+                    : page === "links"
+                      ? Promise.all([refresh(), clients.refresh()])
+                      : refresh())
               }
               disabled={
                 page === "team"
@@ -571,6 +581,16 @@ export default function App() {
             onOpenWork={openTeamWork}
             focusClientId={focusClientId}
             onFocusHandled={() => setFocusClientId(null)}
+          />
+        ) : page === "links" ? (
+          <LinksPage
+            data={data}
+            clients={clients.data}
+            error={error}
+            loading={loading}
+            refresh={() => void refresh()}
+            onOpenWork={openWork}
+            onOpenClient={openClient}
           />
         ) : loading && !data ? (
           <div className="load-state">

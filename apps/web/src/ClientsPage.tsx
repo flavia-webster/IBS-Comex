@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import type { Client, ClientsSnapshot } from "./types";
-import { updatedAt } from "./format";
+import { downloadCsv, updatedAt } from "./format";
 import "./clients.css";
 
 type Props = {
@@ -25,21 +25,6 @@ const formatDate = (value: string | null) =>
         year: "numeric",
       }).format(new Date(value))
     : "—";
-
-function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number>>) {
-  const cell = (value: string | number) => {
-    const raw = String(value);
-    const safe = /^[=+@\-\t\r]/.test(raw.trimStart()) ? `'${raw}` : raw;
-    return `"${safe.replaceAll('"', '""')}"`;
-  };
-  const csv = [headers, ...rows].map((row) => row.map(cell).join(";")).join("\r\n");
-  const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
-}
 
 export default function ClientsPage({
   data,
